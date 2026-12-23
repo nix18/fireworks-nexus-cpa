@@ -1,0 +1,351 @@
+package plugin
+
+import (
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginabi"
+	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
+)
+
+func decodeEnv(t *testing.T, raw []byte) pluginabi.Envelope {
+	t.Helper()
+	var env pluginabi.Envelope
+	if err := json.Unmarshal(raw, &env); err != nil {
+		t.Fatalf("unmarshal envelope: %v", err)
+	}
+	return env
+}
+
+func TestKeylessRegisterAndSettingsPage(t *testing.T) {
+	bridge := NewHostBridge(func(method string, _ []byte) ([]byte, error) {
+		if method == pluginabi.MethodHostAuthList {
+			return okEnvelope(hostAuthListResponse{}), nil
+		}
+		return okEnvelope(struct{}{}), nil
+	})
+	mgr := NewManager(bridge)
+	defer mgr.HandleCall(pluginabi.MethodPluginShutdown, nil)
+
+	regReq, _ := json.Marshal(lifecycleRequest{ConfigYAML: []byte("")})
+	raw, err := mgr.HandleCall(pluginabi.MethodPluginRegister, regReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := decodeEnv(t, raw)
+	if !env.OK {
+		t.Fatalf("expected keyless register OK, got %+v", env.Error)
+	}
+
+	// No models published while idle.
+	mRaw, _ := mgr.HandleCall(pluginabi.MethodModelStatic, nil)
+	var mResp pluginapi.ModelResponse
+	_ = json.Unmarshal(decodeEnv(t, mRaw).Result, &mResp)
+	if len(mResp.Models) != 0 {
+		t.Fatalf("expected 0 models while idle, got %d", len(mResp.Models))
+	}
+
+	// Settings page renders cleanly without embedding config values.
+	pageReq, _ := json.Marshal(managementCallRequest{
+		ManagementRequest: pluginapi.ManagementRequest{Method: "GET", Path: "/v0/resource/plugins/fireworks-nexus-cpa/settings"},
+	})
+	pRaw, _ := mgr.HandleCall(pluginabi.MethodManagementHandle, pageReq)
+	var pResp pluginapi.ManagementResponse
+	_ = json.Unmarshal(decodeEnv(t, pRaw).Result, &pResp)
+	if pResp.StatusCode != 200 || !strings.Contains(string(pResp.Body), "Fireworks Nexus") {
+		t.Fatalf("unexpected settings page status=%d", pResp.StatusCode)
+	}
+}
+
+func TestEndToEndExecuteNonStreamAndStream(t *testing.T) {
+	var (
+		mu          sync.Mutex
+		savedAuths  []pluginapi.HostAuthSaveRequest
+		emitted     [][]byte
+		streamDone  = make(chan struct{})
+		lastPostURL string
+		lastBody    string
+		lastHeaders http.Header
+	)
+	chunks := [][]byte{
+		[]byte("data: {\"id\":\"c1\",\"model\":\"accounts/fireworks/routers/glm-latest\",\"choices\":[{\"delta\":{\"content\":\"pong\"}}]}\n\n"),
+		[]byte("data: [DONE]\n\n"),
+	}
+	chunkIdx := 0
+
+	bridge := NewHostBridge(func(method string, payload []byte) ([]byte, error) {
+		switch method {
+		case pluginabi.MethodHostAuthList:
+			return okEnvelope(hostAuthListResponse{}), nil
+		case pluginabi.MethodHostAuthSave:
+			var req pluginapi.HostAuthSaveRequest
+			_ = json.Unmarshal(payload, &req)
+			mu.Lock()
+			savedAuths = append(savedAuths, req)
+			mu.Unlock()
+			return okEnvelope(struct{}{}), nil
+		case pluginabi.MethodHostHTTPDo:
+			var req hostHTTPReq
+			_ = json.Unmarshal(payload, &req)
+			if req.Method == http.MethodGet && strings.Contains(req.URL, "/v1/serverless/models") {
+				return okEnvelope(pluginapi.HTTPResponse{
+					StatusCode: http.StatusOK,
+					Body: []byte(`{"data":[{
+						"name":"accounts/fireworks/models/glm-5p3",
+						"serverless_mode":"standard",
+						"use_cases":["coding"],
+						"aliases":["accounts/fireworks/routers/glm-latest"]
+					}]}`),
+				}), nil
+			}
+			mu.Lock()
+			lastPostURL = req.URL
+			lastBody = string(req.Body)
+			lastHeaders = req.Headers
+			mu.Unlock()
+			return okEnvelope(pluginapi.HTTPResponse{
+				StatusCode: http.StatusOK,
+				Headers:    http.Header{"X-Firerouter-Served-Model": {"glm-5p3"}},
+				Body:       []byte(`{"id":"msg_1","model":"accounts/fireworks/routers/glm-latest","content":[{"type":"text","text":"pong"}]}`),
+			}), nil
+		case pluginabi.MethodHostHTTPDoStream:
+			var req hostHTTPReq
+			_ = json.Unmarshal(payload, &req)
+			mu.Lock()
+			lastPostURL = req.URL
+			lastBody = string(req.Body)
+			mu.Unlock()
+			return okEnvelope(hostStreamStartResp{StatusCode: http.StatusOK, StreamID: "up-1"}), nil
+		case pluginabi.MethodHostHTTPStreamRead:
+			if chunkIdx < len(chunks) {
+				c := chunks[chunkIdx]
+				chunkIdx++
+				return okEnvelope(hostStreamReadResp{Payload: c}), nil
+			}
+			return okEnvelope(hostStreamReadResp{Done: true}), nil
+		case pluginabi.MethodHostStreamEmit:
+			var req struct {
+				Payload []byte `json:"payload"`
+			}
+			_ = json.Unmarshal(payload, &req)
+			mu.Lock()
+			emitted = append(emitted, req.Payload)
+			mu.Unlock()
+			return okEnvelope(struct{}{}), nil
+		case pluginabi.MethodHostStreamClose:
+			select {
+			case <-streamDone:
+			default:
+				close(streamDone)
+			}
+			return okEnvelope(struct{}{}), nil
+		default:
+			return okEnvelope(struct{}{}), nil
+		}
+	})
+
+	mgr := NewManager(bridge)
+	defer mgr.HandleCall(pluginabi.MethodPluginShutdown, nil)
+
+	cfgYAML := []byte("api-keys:\n  - name: Personal\n    value: fw_test_key_99999999\n")
+	regReq, _ := json.Marshal(lifecycleRequest{ConfigYAML: cfgYAML})
+	if env := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodPluginRegister, regReq)); !env.OK {
+		t.Fatalf("register failed: %+v", env.Error)
+	}
+	if len(savedAuths) != 1 || savedAuths[0].Name != "Personal.json" {
+		t.Fatalf("unexpected saved auths: %+v", savedAuths)
+	}
+
+	// Non-stream Claude Messages request.
+	execReq, _ := json.Marshal(executorRequest{
+		ExecutorRequest: pluginapi.ExecutorRequest{
+			Model:           "fireworks-nexus/glm-latest",
+			SourceFormat:    "claude",
+			OriginalRequest: []byte(`{"model":"fireworks-nexus/glm-latest","max_tokens":64,"messages":[{"role":"user","content":"ping"}]}`),
+			AuthProvider:    ProviderID,
+			AuthAttributes:  map[string]string{"api_key": "fw_test_key_99999999"},
+		},
+	})
+	eEnv := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodExecutorExecute, execReq))
+	if !eEnv.OK {
+		t.Fatalf("execute failed: %+v", eEnv.Error)
+	}
+	var eResp pluginapi.ExecutorResponse
+	_ = json.Unmarshal(eEnv.Result, &eResp)
+	if lastPostURL != "https://api.fireworks.ai/inference/v1/messages" {
+		t.Fatalf("unexpected upstream URL: %s", lastPostURL)
+	}
+	if !strings.Contains(lastBody, `"model":"accounts/fireworks/routers/glm-latest"`) {
+		t.Fatalf("expected wire model in request body, got %s", lastBody)
+	}
+	if lastHeaders.Get("anthropic-version") != "2023-06-01" {
+		t.Fatalf("expected default anthropic-version header, got %v", lastHeaders)
+	}
+	if !strings.Contains(string(eResp.Payload), `"model":"fireworks-nexus/glm-latest"`) {
+		t.Fatalf("expected prefixed response model, got %s", string(eResp.Payload))
+	}
+
+	// Streaming OpenAI Chat Completions request.
+	streamReq, _ := json.Marshal(executorRequest{
+		ExecutorRequest: pluginapi.ExecutorRequest{
+			Model:           "fireworks-nexus/glm-latest",
+			SourceFormat:    "openai",
+			Stream:          true,
+			OriginalRequest: []byte(`{"model":"fireworks-nexus/glm-latest","stream":true,"messages":[{"role":"user","content":"ping"}]}`),
+			AuthProvider:    ProviderID,
+			AuthAttributes:  map[string]string{"api_key": "fw_test_key_99999999"},
+		},
+		StreamID: "down-1",
+	})
+	sEnv := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodExecutorExecuteStream, streamReq))
+	if !sEnv.OK {
+		t.Fatalf("stream failed: %+v", sEnv.Error)
+	}
+	select {
+	case <-streamDone:
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for stream close")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(emitted) != 1 || !strings.Contains(string(emitted[0]), `"model":"fireworks-nexus/glm-latest"`) {
+		t.Fatalf("unexpected emitted chunks: %q", emitted)
+	}
+}
+
+func TestWhitelistHidesModelFromCatalogAndExecutor(t *testing.T) {
+	bridge := NewHostBridge(func(method string, payload []byte) ([]byte, error) {
+		switch method {
+		case pluginabi.MethodHostAuthList:
+			return okEnvelope(hostAuthListResponse{}), nil
+		case pluginabi.MethodHostHTTPDo:
+			return okEnvelope(pluginapi.HTTPResponse{
+				StatusCode: http.StatusOK,
+				Body: []byte(`{"data":[
+					{"name":"accounts/fireworks/models/glm-5p3","use_cases":["coding"]},
+					{"name":"accounts/fireworks/models/kimi-k3","use_cases":["coding"]}
+				]}`),
+			}), nil
+		default:
+			return okEnvelope(struct{}{}), nil
+		}
+	})
+	mgr := NewManager(bridge)
+	defer mgr.HandleCall(pluginabi.MethodPluginShutdown, nil)
+
+	cfgYAML := []byte("api-keys:\n  - fw_wl_key_12345678\nmodels-whitelist:\n  - auto\n  - glm-5p3\n")
+	regReq, _ := json.Marshal(lifecycleRequest{ConfigYAML: cfgYAML})
+	if env := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodPluginRegister, regReq)); !env.OK {
+		t.Fatalf("register failed: %+v", env.Error)
+	}
+
+	mRaw := mustCall(t, mgr, pluginabi.MethodModelStatic, nil)
+	var mResp pluginapi.ModelResponse
+	_ = json.Unmarshal(decodeEnv(t, mRaw).Result, &mResp)
+	if len(mResp.Models) != 2 {
+		t.Fatalf("expected 2 whitelisted models, got %+v", mResp.Models)
+	}
+
+	execReq, _ := json.Marshal(executorRequest{
+		ExecutorRequest: pluginapi.ExecutorRequest{
+			Model:           "fireworks-nexus/kimi-k3",
+			SourceFormat:    "openai",
+			OriginalRequest: []byte(`{"model":"fireworks-nexus/kimi-k3","messages":[]}`),
+			AuthProvider:    ProviderID,
+			AuthAttributes:  map[string]string{"api_key": "fw_wl_key_12345678"},
+		},
+	})
+	env := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodExecutorExecute, execReq))
+	if env.OK || env.Error == nil || env.Error.HTTPStatus != 404 {
+		t.Fatalf("expected 404 for non-whitelisted model, got %+v", env)
+	}
+}
+
+func TestAuthReconcileRemovesUnconfiguredCredential(t *testing.T) {
+	dir := t.TempDir()
+	oldKey := "fw_old_key_11111111"
+	oldID := authRecordID(oldKey)
+	oldFile := filepath.Join(dir, "Old.json")
+	oldJSON, _ := json.Marshal(map[string]any{
+		"type":    ProviderID,
+		"id":      oldID,
+		"label":   "Old",
+		"api_key": oldKey,
+	})
+	if err := writeTestFile(oldFile, oldJSON); err != nil {
+		t.Fatal(err)
+	}
+
+	var disabledSaved bool
+	bridge := NewHostBridge(func(method string, payload []byte) ([]byte, error) {
+		switch method {
+		case pluginabi.MethodHostAuthList:
+			return okEnvelope(hostAuthListResponse{
+				Files: []pluginapi.HostAuthFileEntry{{
+					ID:        oldID,
+					Provider:  ProviderID,
+					Type:      ProviderID,
+					Name:      "Old.json",
+					Path:      oldFile,
+					AuthIndex: "idx-1",
+				}},
+			}), nil
+		case pluginabi.MethodHostAuthGet:
+			return okEnvelope(pluginapi.HostAuthGetResponse{
+				AuthIndex: "idx-1",
+				Name:      "Old.json",
+				Path:      oldFile,
+				JSON:      oldJSON,
+			}), nil
+		case pluginabi.MethodHostAuthSave:
+			var req pluginapi.HostAuthSaveRequest
+			_ = json.Unmarshal(payload, &req)
+			if strings.Contains(string(req.JSON), `"disabled":true`) {
+				disabledSaved = true
+				_ = writeTestFile(oldFile, req.JSON)
+			}
+			return okEnvelope(struct{}{}), nil
+		default:
+			return okEnvelope(struct{}{}), nil
+		}
+	})
+
+	mgr := NewManager(bridge)
+	defer mgr.HandleCall(pluginabi.MethodPluginShutdown, nil)
+
+	// Reconfigure with empty api-keys -> managed credential must be disabled & unlinked.
+	regReq, _ := json.Marshal(lifecycleRequest{ConfigYAML: []byte("api-keys: []\n")})
+	if env := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodPluginRegister, regReq)); !env.OK {
+		t.Fatalf("register failed: %+v", env.Error)
+	}
+	if !disabledSaved {
+		t.Fatal("expected credential to be saved as disabled before removal")
+	}
+	if fileExists(oldFile) {
+		t.Fatal("expected unconfigured credential file to be removed")
+	}
+}
+
+func writeTestFile(path string, data []byte) error {
+	return os.WriteFile(path, data, 0o600)
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func mustCall(t *testing.T, mgr *Manager, method string, req []byte) []byte {
+	t.Helper()
+	out, err := mgr.HandleCall(method, req)
+	if err != nil {
+		t.Fatalf("%s error: %v", method, err)
+	}
+	return out
+}

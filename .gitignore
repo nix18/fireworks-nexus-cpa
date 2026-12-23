@@ -1,0 +1,9 @@
+/dist/
+/plugins/
+*.dll
+*.so
+*.dylib
+*.h
+*.zip
+*.sha256
+.env

@@ -17,6 +17,14 @@ func TestRewriteRequestModel(t *testing.T) {
 	if !strings.Contains(string(out), `"max_tokens":1024`) {
 		t.Fatalf("lost field: %s", string(out))
 	}
+
+	prioOut, eErr := PrepareRequest("accounts/fireworks/models/deepseek-v4p1-flash-1214", "priority", body, "openai")
+	if eErr != nil {
+		t.Fatalf("PrepareRequest priority error: %v", eErr)
+	}
+	if !strings.Contains(string(prioOut), `"service_tier":"priority"`) || !strings.Contains(string(prioOut), `"model":"accounts/fireworks/models/deepseek-v4p1-flash-1214"`) {
+		t.Fatalf("unexpected priority body: %s", string(prioOut))
+	}
 }
 
 func TestModelRewriterPreservesAutoSubstitution(t *testing.T) {

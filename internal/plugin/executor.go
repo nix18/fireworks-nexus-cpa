@@ -76,7 +76,8 @@ func (m *Manager) resolveExecution(req executorRequest) (*resolvedExecution, []b
 
 	var rewriter *wire.ModelRewriter
 	if cfg.ResponseModelPrefixed() && req.Model == rec.PublicID {
-		rewriter = wire.NewModelRewriter(rec.PublicID, rec.WireID, rec.ShortID)
+		baseShort := strings.TrimSuffix(rec.ShortID, catalog.PrioritySuffix)
+		rewriter = wire.NewModelRewriter(rec.PublicID, rec.WireID, rec.ShortID, baseShort)
 	}
 	return &resolvedExecution{
 		cfg:      cfg,
@@ -99,7 +100,7 @@ func (m *Manager) handleExecute(request []byte) ([]byte, error) {
 	if res == nil {
 		return failEnv, nil
 	}
-	upstreamBody, eErr := wire.RewriteRequestModel(res.rec.WireID, req.OriginalRequest, req.SourceFormat)
+	upstreamBody, eErr := wire.PrepareRequest(res.rec.WireID, res.rec.ServiceTier, req.OriginalRequest, req.SourceFormat)
 	if eErr != nil {
 		return classEnvelope(eErr), nil
 	}
@@ -137,7 +138,7 @@ func (m *Manager) executeStream(req executorRequest) ([]byte, error) {
 	if res == nil {
 		return failEnv, nil
 	}
-	upstreamBody, eErr := wire.RewriteRequestModel(res.rec.WireID, req.OriginalRequest, req.SourceFormat)
+	upstreamBody, eErr := wire.PrepareRequest(res.rec.WireID, res.rec.ServiceTier, req.OriginalRequest, req.SourceFormat)
 	if eErr != nil {
 		return classEnvelope(eErr), nil
 	}

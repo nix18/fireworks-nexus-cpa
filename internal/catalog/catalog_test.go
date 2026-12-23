@@ -41,6 +41,23 @@ func TestRefreshPaginatedAndNormalized(t *testing.T) {
 			},
 			{
 				"name": "accounts/fireworks/models/deepseek-v4-flash",
+				"serverless_mode": "flex",
+				"usage_identifier": "accounts/fireworks/routers/deepseek-v4-flash-flex",
+				"use_cases": []
+			},
+			{
+				"name": "accounts/fireworks/models/deepseek-v4-flash",
+				"serverless_mode": "flex-spot",
+				"usage_identifier": "accounts/fireworks/routers/deepseek-v4-flash-flex-spot",
+				"use_cases": []
+			},
+			{
+				"name": "accounts/fireworks/models/deepseek-v4-flash",
+				"serverless_mode": "priority",
+				"use_cases": []
+			},
+			{
+				"name": "accounts/fireworks/models/deepseek-v4-flash",
 				"serverless_mode": "ultrafast",
 				"usage_identifier": "accounts/fireworks/routers/deepseek-v4-flash-ultrafast",
 				"use_cases": []
@@ -115,7 +132,9 @@ func TestRefreshPaginatedAndNormalized(t *testing.T) {
 		{"fireworks-nexus/glm-latest", "accounts/fireworks/routers/glm-latest"},
 		{"fireworks-nexus/glm-fast-latest", "accounts/fireworks/routers/glm-fast-latest"},
 		{"fireworks-nexus/glm-5p3-fast", "accounts/fireworks/routers/glm-5p3-fast"},
+		{"fireworks-nexus/deepseek-v4-flash-flex", "accounts/fireworks/routers/deepseek-v4-flash-flex"},
 		{"fireworks-nexus/deepseek-v4-flash-ultrafast", "accounts/fireworks/routers/deepseek-v4-flash-ultrafast"},
+		{"fireworks-nexus/deepseek-v4-flash:priority", "accounts/fireworks/models/deepseek-v4-flash"},
 		{"fireworks-nexus/kimi-latest", "accounts/fireworks/routers/kimi-latest"},
 	} {
 		rec, ok := mgr.Lookup(want.lookup)
@@ -127,7 +146,16 @@ func TestRefreshPaginatedAndNormalized(t *testing.T) {
 		}
 	}
 
-	for _, excluded := range []string{"audio-whisper", "spot-only", "auto-instant"} {
+	pRec, _ := mgr.Lookup("fireworks-nexus/deepseek-v4-flash:priority")
+	if pRec.ServiceTier != "priority" {
+		t.Fatalf("expected ServiceTier=priority, got %q", pRec.ServiceTier)
+	}
+	stdRec, _ := mgr.Lookup("accounts/fireworks/models/deepseek-v4-flash")
+	if stdRec.ServiceTier != "" {
+		t.Fatalf("wire lookup should resolve standard model, got ServiceTier=%q", stdRec.ServiceTier)
+	}
+
+	for _, excluded := range []string{"audio-whisper", "spot-only", "deepseek-v4-flash-flex-spot", "auto-instant"} {
 		if _, ok := mgr.Lookup(excluded); ok {
 			t.Fatalf("expected %q to be excluded", excluded)
 		}

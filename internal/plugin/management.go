@@ -249,6 +249,7 @@ const settingsPageHTML = `<!doctype html>
       <label class="f"><span class="t">catalog.refresh-interval</span><input type="text" id="refresh-interval" data-key="catalog" placeholder="15m"><span>目录刷新间隔，最小 1m；留空 = 15m</span></label>
       <label class="f"><span class="t">catalog 选项</span>
         <label class="check"><input type="checkbox" id="coding-only" data-key="catalog">仅保留编程模型与路由（coding）</label>
+        <label class="check" style="margin-top:4px"><input type="checkbox" id="priority-suffix" data-key="catalog">为支持 Priority 的模型生成 :priority 后缀</label>
         <label class="check" style="margin-top:4px"><input type="checkbox" id="stale" data-key="catalog">刷新失败时继续使用上一份目录</label>
       </label>
     </div>
@@ -355,6 +356,7 @@ const settingsPageHTML = `<!doctype html>
     '目录刷新间隔，最小 1m；留空 = 15m': 'Catalog refresh interval, minimum 1m; empty = 15m',
     'catalog 选项': 'Catalog options',
     '仅保留编程模型与路由（coding）': 'Coding models and routers only',
+    '为支持 Priority 的模型生成 :priority 后缀': 'Expose :priority suffix for priority-capable models',
     '刷新失败时继续使用上一份目录': 'Keep the last catalog when a refresh fails',
     '模型前缀与协议': 'Model prefix and protocols',
     '对外模型名：前缀/模型；留空 = fireworks-nexus': 'Public model name: prefix/model; empty = fireworks-nexus',
@@ -530,6 +532,7 @@ const settingsPageHTML = `<!doctype html>
     var cat = cfg['catalog'] && typeof cfg['catalog'] === 'object' ? cfg['catalog'] : {};
     $('refresh-interval').value = str(cat['refresh-interval']);
     $('coding-only').checked = cat['coding-only'] !== false;
+    $('priority-suffix').checked = cat['priority-suffix'] !== false;
     $('stale').checked = cat['stale-while-unavailable'] !== false;
     var mp = cfg['model-prefix'] && typeof cfg['model-prefix'] === 'object' ? cfg['model-prefix'] : {};
     $('prefix-value').value = str(mp.value);
@@ -711,12 +714,13 @@ const settingsPageHTML = `<!doctype html>
       if (!$('allow-http').checked) ['base-url', 'catalog-url'].forEach(function (k) { urlCheck($(k).value.trim(), k, errs); });
     }
     if (d['catalog']) {
-      var ri = $('refresh-interval').value.trim(), stale = $('stale').checked, codingOnly = $('coding-only').checked;
+      var ri = $('refresh-interval').value.trim(), stale = $('stale').checked, codingOnly = $('coding-only').checked, prioritySuffix = $('priority-suffix').checked;
       if (ri) { var ms = parseDur(ri); if (!(ms >= 60000)) errs.push(t('catalog.refresh-interval 需为至少 1m 的时长，例如 15m')); }
       var cat = {};
       if (ri) cat['refresh-interval'] = ri;
       if (!stale) cat['stale-while-unavailable'] = false;
       if (!codingOnly) cat['coding-only'] = false;
+      if (!prioritySuffix) cat['priority-suffix'] = false;
       patch['catalog'] = Object.keys(cat).length ? cat : null;
     }
     if (d['model-prefix']) {

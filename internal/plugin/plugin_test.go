@@ -332,6 +332,65 @@ func TestAuthReconcileRemovesUnconfiguredCredential(t *testing.T) {
 	}
 }
 
+func TestPrioritySuffixInjectsServiceTierAndRewritesModel(t *testing.T) {
+	var sentBody string
+	bridge := NewHostBridge(func(method string, payload []byte) ([]byte, error) {
+		switch method {
+		case pluginabi.MethodHostAuthList:
+			return okEnvelope(hostAuthListResponse{}), nil
+		case pluginabi.MethodHostHTTPDo:
+			var req hostHTTPReq
+			_ = json.Unmarshal(payload, &req)
+			if req.Method == http.MethodGet {
+				return okEnvelope(pluginapi.HTTPResponse{
+					StatusCode: http.StatusOK,
+					Body: []byte(`{"data":[
+						{"id":"accounts/fireworks/models/deepseek-v4p1-flash-1214","serverless_mode":"standard","use_cases":["coding"]},
+						{"id":"accounts/fireworks/models/deepseek-v4p1-flash-1214","serverless_mode":"priority"},
+						{"id":"accounts/fireworks/models/deepseek-v4p1-flash-1214","serverless_mode":"flex","usage_identifier":"accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex"}
+					]}`),
+				}), nil
+			}
+			sentBody = string(req.Body)
+			return okEnvelope(pluginapi.HTTPResponse{
+				StatusCode: http.StatusOK,
+				Body:       []byte(`{"id":"1","model":"deepseek-v4p1-flash-1214","service_tier":"priority","choices":[]}`),
+			}), nil
+		default:
+			return okEnvelope(struct{}{}), nil
+		}
+	})
+	mgr := NewManager(bridge)
+	defer mgr.HandleCall(pluginabi.MethodPluginShutdown, nil)
+
+	regReq, _ := json.Marshal(lifecycleRequest{ConfigYAML: []byte("api-keys:\n  - fw_prio_key_12345678\n")})
+	if env := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodPluginRegister, regReq)); !env.OK {
+		t.Fatalf("register failed: %+v", env.Error)
+	}
+
+	execReq, _ := json.Marshal(executorRequest{
+		ExecutorRequest: pluginapi.ExecutorRequest{
+			Model:           "fireworks-nexus/deepseek-v4p1-flash-1214:priority",
+			SourceFormat:    "openai",
+			OriginalRequest: []byte(`{"model":"fireworks-nexus/deepseek-v4p1-flash-1214:priority","messages":[{"role":"user","content":"ping"}]}`),
+			AuthProvider:    ProviderID,
+			AuthAttributes:  map[string]string{"api_key": "fw_prio_key_12345678"},
+		},
+	})
+	env := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodExecutorExecute, execReq))
+	if !env.OK {
+		t.Fatalf("priority execute failed: %+v", env.Error)
+	}
+	if !strings.Contains(sentBody, `"service_tier":"priority"`) || !strings.Contains(sentBody, `"model":"accounts/fireworks/models/deepseek-v4p1-flash-1214"`) {
+		t.Fatalf("unexpected upstream priority body: %s", sentBody)
+	}
+	var eResp pluginapi.ExecutorResponse
+	_ = json.Unmarshal(env.Result, &eResp)
+	if !strings.Contains(string(eResp.Payload), `"model":"fireworks-nexus/deepseek-v4p1-flash-1214:priority"`) {
+		t.Fatalf("expected response model rewritten to :priority, got %s", string(eResp.Payload))
+	}
+}
+
 func writeTestFile(path string, data []byte) error {
 	return os.WriteFile(path, data, 0o600)
 }

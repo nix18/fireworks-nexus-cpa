@@ -7,7 +7,7 @@ CLIProxyAPI（CPA）的 Fireworks Nexus 原生插件，支持 CPA 面板与 CPA 
 ## 功能
 
 - **单 Provider 多协议**：直接透传 OpenAI Chat Completions（`/inference/v1/chat/completions`）、Anthropic Messages（`/inference/v1/messages`）和 OpenAI Responses（`/inference/v1/responses`），所有 Nexus 订阅层级均支持调用 `auto` 与自选模型。
-- **动态模型发现**：定时拉取 `/v1/serverless/models`（含标准模型、`-fast` / `-ultrafast` / `-us` 路由、`-latest` 别名及 `auto`），支持冷启动与刷新失败降级保留。
+- **动态模型发现**：定时拉取 `/v1/serverless/models`（含标准模型、`-flex` / `-fast` / `-ultrafast` / `-us` 路由、`-latest` 别名、`auto` 以及可选的 `:priority` 后缀），自动过滤无权限的 `spot` / `flex-spot` 档，支持冷启动与刷新失败降级保留。
 - **订阅额度查询**：接入 CPA 原生 `QuotaProvider`，自动通过 `/verifyApiKey` 解析账号与用户身份，查询套餐等级（Pro / Team / Ultra / Enterprise）及 5 小时滚动窗口、月度窗口剩余额度与重置时间。
 - **多 Key 与凭证同步**：仅以 `api-keys` 为数据源，支持 `${ENV_VAR}` 环境变量、双向凭证同步（新增自动生成、删除自动禁用并清理、误删自动恢复）以及面板侧单独禁用。
 - **独立设置页**：在 CPA / CPAMP 左侧导航提供 **Fireworks Nexus** 设置页，支持无 Key 安装、实时模型选择器、白名单过滤、主题与中英文跟随。
@@ -82,6 +82,7 @@ plugins:
         refresh-interval: "15m"
         stale-while-unavailable: true
         coding-only: true
+        priority-suffix: true
 
       protocols:
         chat-completions: true
@@ -105,7 +106,8 @@ plugins:
 | `catalog-url` | `{base-url}/v1/serverless/models` | 模型目录接口，自动跟随 `nextPageToken` 分页 |
 | `catalog.refresh-interval` | `15m` | 目录刷新周期，最小 `1m` |
 | `catalog.stale-while-unavailable` | `true` | 刷新失败时保留上次目录；冷启动失败时保留 `auto` |
-| `catalog.coding-only` | `true` | 仅保留 `coding` 标签模型及对应路由；设为 `false` 返回全部对话模型 |
+| `catalog.coding-only` | `true` | 仅保留 `coding` 标签模型及同基座的 `flex` / `fast` / `ultrafast` / `priority` 档；设为 `false` 返回全部对话模型 |
+| `catalog.priority-suffix` | `true` | 为支持 Priority 档的模型生成 `<model>:priority` 虚拟后缀，请求时自动注入 `"service_tier": "priority"` |
 | `model-prefix.enabled` | `true` | 是否为对外模型名添加前缀（`<prefix>/<model>`） |
 | `model-prefix.value` | `fireworks-nexus` | 模型前缀 |
 | `model-prefix.apply-to-response` | `true` | 将响应中的上游模型 ID 还原为带前缀名称；`auto` 实际路由到的底层模型保持原样 |

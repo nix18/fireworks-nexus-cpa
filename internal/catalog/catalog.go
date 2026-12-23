@@ -29,19 +29,22 @@ const (
 
 	modelsPrefix  = "accounts/fireworks/models/"
 	routersPrefix = "accounts/fireworks/routers/"
+
+	PrioritySuffix = ":priority"
 )
 
 // ModelRecord is one routable Fireworks Nexus model or router entry.
 type ModelRecord struct {
 	PublicID     string // client-facing ID (e.g. "fireworks-nexus/glm-latest")
-	ShortID      string // unprefixed short ID (e.g. "glm-latest", "auto")
+	ShortID      string // unprefixed short ID (e.g. "glm-latest", "auto", "glm-5p3:priority")
 	WireID       string // upstream wire ID sent to Fireworks (e.g. "accounts/fireworks/routers/glm-latest" or "auto")
+	ServiceTier  string // optional request service_tier override (e.g. "priority")
 	DisplayName  string
 	ContextLimit int64
 	OutputLimit  int64
 	InputModes   []string
 	OutputModes  []string
-	Serverless   string // serving mode: "", "standard", "fast", "ultrafast", "us", "router"
+	Serverless   string // serving mode: "", "standard", "priority", "flex", "fast", "ultrafast", "us", "router"
 }
 
 // HostClient issues HTTP requests through the CPA host bridge.
@@ -318,8 +321,10 @@ func (m *Manager) swap(raw []rawModel, extraWarns ...string) {
 		if _, ok := index[rec.ShortID]; !ok {
 			index[rec.ShortID] = rec
 		}
-		if _, ok := index[rec.WireID]; !ok {
-			index[rec.WireID] = rec
+		if rec.ServiceTier == "" {
+			if _, ok := index[rec.WireID]; !ok {
+				index[rec.WireID] = rec
+			}
 		}
 	}
 
@@ -332,8 +337,8 @@ func (m *Manager) swap(raw []rawModel, extraWarns ...string) {
 }
 
 // filterRows applies coding-only filtering when enabled and rows carry use_cases tags.
-// Mirrors Nexus CLI's selectCodingPickerModels: keeps coding-tagged rows, auto router
-// rows, and untagged ultrafast rows whose base model is tagged coding.
+// Keeps coding-tagged rows, auto router rows, and untagged serving-mode variants
+// (flex, fast, ultrafast, priority) whose base model is tagged coding.
 func filterRows(rows []rawModel, codingOnly bool) []rawModel {
 	if !codingOnly {
 		return rows
@@ -359,11 +364,17 @@ func filterRows(rows []rawModel, codingOnly bool) []rawModel {
 			out = append(out, r)
 			continue
 		}
-		if r.mode() == "ultrafast" && len(r.useCases()) == 0 && codingBase[r.resourceID()] {
+		mode := r.mode()
+		if len(r.useCases()) == 0 && codingBase[r.resourceID()] &&
+			(mode == "flex" || mode == "fast" || mode == "ultrafast" || mode == "priority") {
 			out = append(out, r)
 		}
 	}
 	return out
+}
+
+func isSpotMode(mode string) bool {
+	return mode == "spot" || strings.HasSuffix(mode, "-spot")
 }
 
 func buildRecords(cfg config.Config, rows []rawModel) []ModelRecord {
@@ -371,6 +382,8 @@ func buildRecords(cfg config.Config, rows []rawModel) []ModelRecord {
 	tiersByModel := map[string]map[string]bool{}
 	aliasesByModel := map[string][]string{}
 	baseMeta := map[string]ModelRecord{}
+	priorityModels := map[string]bool{}
+	priorityRouters := map[string]bool{}
 
 	for _, r := range rows {
 		if r.chatDisabled() {
@@ -382,7 +395,7 @@ func buildRecords(cfg config.Config, rows []rawModel) []ModelRecord {
 			continue
 		}
 		mode := r.mode()
-		if mode == "spot" {
+		if isSpotMode(mode) {
 			continue
 		}
 		resID := r.resourceID()
@@ -441,21 +454,47 @@ func buildRecords(cfg config.Config, rows []rawModel) []ModelRecord {
 			}
 		}
 
-		// Register explicit router lane (e.g. -fast, -ultrafast, -us).
+		if mode == "priority" {
+			if strings.Contains(usageID, "/routers/") {
+				priorityRouters[shortID(usageID)] = true
+			} else {
+				priorityModels[resID] = true
+			}
+		}
+
+		// Register explicit router lane (e.g. -flex, -fast, -ultrafast, -us).
 		if strings.Contains(usageID, "/routers/") && !isRetired(usageID) {
 			short := shortID(usageID)
 			bm := baseMeta[resID]
-			byShort[short] = makeRecord(cfg, short, usageID, "", bm.ContextLimit, bm.OutputLimit, bm.InputModes, bm.OutputModes, tier)
+			if _, exists := byShort[short]; !exists {
+				byShort[short] = makeRecord(cfg, short, usageID, "", bm.ContextLimit, bm.OutputLimit, bm.InputModes, bm.OutputModes, tier)
+			}
 		}
 	}
 
 	// Register bare model IDs only when the account has a standard/priority row
-	// (not exclusively router-only lanes like fast/ultrafast/us).
+	// (not exclusively router-only lanes like flex/fast/ultrafast/us).
 	for resID, bm := range baseMeta {
 		tiers := tiersByModel[resID]
 		if hasDirectModelTier(tiers) {
 			if _, exists := byShort[bm.ShortID]; !exists {
 				byShort[bm.ShortID] = bm
+			}
+			if cfg.Catalog.PrioritySuffix && priorityModels[resID] {
+				pRec := priorityVariant(cfg, bm)
+				byShort[pRec.ShortID] = pRec
+			}
+		}
+	}
+
+	// Register :priority variants for priority-capable regional routers (e.g. *-us).
+	if cfg.Catalog.PrioritySuffix {
+		for short := range priorityRouters {
+			if baseRec, ok := byShort[short]; ok {
+				pRec := priorityVariant(cfg, baseRec)
+				if _, exists := byShort[pRec.ShortID]; !exists {
+					byShort[pRec.ShortID] = pRec
+				}
 			}
 		}
 	}
@@ -473,11 +512,17 @@ func buildRecords(cfg config.Config, rows []rawModel) []ModelRecord {
 			if short == AutoModelID || isRetired(short) {
 				continue
 			}
-			if target := aliasTargetTier(short); target != "" && !tiers[target] {
+			target := aliasTargetTier(short)
+			if target != "" && !tiers[target] {
 				continue
 			}
 			if _, exists := byShort[short]; !exists {
-				byShort[short] = makeRecord(cfg, short, alias, "", bm.ContextLimit, bm.OutputLimit, bm.InputModes, bm.OutputModes, "router")
+				rec := makeRecord(cfg, short, alias, "", bm.ContextLimit, bm.OutputLimit, bm.InputModes, bm.OutputModes, "router")
+				byShort[short] = rec
+				if cfg.Catalog.PrioritySuffix && target == "standard" && priorityModels[resID] {
+					pRec := priorityVariant(cfg, rec)
+					byShort[pRec.ShortID] = pRec
+				}
 			}
 		}
 	}
@@ -502,6 +547,22 @@ func buildRecords(cfg config.Config, rows []rawModel) []ModelRecord {
 		return out[i].ShortID < out[j].ShortID
 	})
 	return out
+}
+
+func priorityVariant(cfg config.Config, base ModelRecord) ModelRecord {
+	short := base.ShortID + PrioritySuffix
+	return ModelRecord{
+		PublicID:     config.PublicID(cfg, short),
+		ShortID:      short,
+		WireID:       base.WireID,
+		ServiceTier:  "priority",
+		DisplayName:  base.DisplayName + " (Priority)",
+		ContextLimit: base.ContextLimit,
+		OutputLimit:  base.OutputLimit,
+		InputModes:   base.InputModes,
+		OutputModes:  base.OutputModes,
+		Serverless:   "priority",
+	}
 }
 
 func makeRecord(cfg config.Config, short, wire, display string, ctxLim, outLim int64, inModes, outModes []string, mode string) ModelRecord {
@@ -540,7 +601,7 @@ func autoRecord(cfg config.Config) ModelRecord {
 
 func hasDirectModelTier(tiers map[string]bool) bool {
 	for t := range tiers {
-		if t != "fast" && t != "ultrafast" && t != "us" && t != "spot" {
+		if t != "flex" && t != "fast" && t != "ultrafast" && t != "us" && !isSpotMode(t) {
 			return true
 		}
 	}

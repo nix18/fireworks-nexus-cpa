@@ -41,6 +41,7 @@ type Catalog struct {
 	RefreshInterval       time.Duration
 	StaleWhileUnavailable bool
 	CodingOnly            bool
+	PrioritySuffix        bool
 }
 
 type Protocols struct {
@@ -126,6 +127,7 @@ type rawCatalog struct {
 	RefreshInterval       *string `yaml:"refresh-interval"`
 	StaleWhileUnavailable *bool   `yaml:"stale-while-unavailable"`
 	CodingOnly            *bool   `yaml:"coding-only"`
+	PrioritySuffix        *bool   `yaml:"priority-suffix"`
 }
 
 type rawProtocols struct {
@@ -208,6 +210,7 @@ func Load(yamlBytes []byte) (Config, error) {
 			RefreshInterval:       refreshInterval,
 			StaleWhileUnavailable: orDefault(raw.Catalog.StaleWhileUnavailable, true),
 			CodingOnly:            orDefault(raw.Catalog.CodingOnly, true),
+			PrioritySuffix:        orDefault(raw.Catalog.PrioritySuffix, true),
 		},
 		Protocols: Protocols{
 			ChatCompletions: orDefault(raw.Protocols.ChatCompletions, true),
@@ -323,7 +326,10 @@ func (c Config) ModelAllowed(shortID, wireID string) bool {
 	wireID = strings.TrimSpace(wireID)
 	publicID := PublicID(c, shortID)
 	for _, m := range c.ModelWhitelist {
-		if m == shortID || m == publicID || (wireID != "" && m == wireID) {
+		if m == shortID || m == publicID {
+			return true
+		}
+		if wireID != "" && !strings.HasSuffix(shortID, ":priority") && m == wireID {
 			return true
 		}
 	}

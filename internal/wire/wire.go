@@ -15,6 +15,12 @@ import (
 // RewriteRequestModel replaces the top-level "model" field of a JSON request
 // body with wireModel while keeping every other field byte-exact.
 func RewriteRequestModel(wireModel string, body []byte, formatLabel string) ([]byte, *errclass.Error) {
+	return PrepareRequest(wireModel, "", body, formatLabel)
+}
+
+// PrepareRequest rewrites the top-level "model" field to wireModel and, when
+// serviceTier is non-empty (e.g. "priority"), sets top-level "service_tier".
+func PrepareRequest(wireModel, serviceTier string, body []byte, formatLabel string) ([]byte, *errclass.Error) {
 	var req map[string]json.RawMessage
 	if err := json.Unmarshal(body, &req); err != nil {
 		return nil, errclass.Translation("malformed " + formatLabel + " request JSON: " + err.Error())
@@ -26,10 +32,30 @@ func RewriteRequestModel(wireModel string, body []byte, formatLabel string) ([]b
 	if err != nil {
 		return nil, errclass.Translation("model id cannot be represented as JSON")
 	}
+	var encodedTier json.RawMessage
+	if serviceTier != "" {
+		encodedTier, err = json.Marshal(serviceTier)
+		if err != nil {
+			return nil, errclass.Translation("service_tier cannot be represented as JSON")
+		}
+	}
+	modelSame := false
 	if raw, ok := req["model"]; ok && bytes.Equal(raw, encodedModel) {
+		modelSame = true
+	}
+	tierSame := serviceTier == ""
+	if !tierSame {
+		if raw, ok := req["service_tier"]; ok && bytes.Equal(raw, encodedTier) {
+			tierSame = true
+		}
+	}
+	if modelSame && tierSame {
 		return body, nil
 	}
 	req["model"] = encodedModel
+	if serviceTier != "" {
+		req["service_tier"] = encodedTier
+	}
 	out, err := json.Marshal(req)
 	if err != nil {
 		return nil, errclass.Translation("failed to encode request body")

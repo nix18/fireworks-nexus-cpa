@@ -252,18 +252,20 @@ func buildUpstreamHeaders(req executorRequest, key string) http.Header {
 	h.Set("Content-Type", "application/json")
 	h.Set("Authorization", "Bearer "+key)
 	if req.SourceFormat == "claude" {
-		if v := strings.TrimSpace(req.Headers.Get("Anthropic-Version")); v != "" {
+		if v := headerGetFold(req.Headers, "Anthropic-Version"); v != "" {
 			h.Set("anthropic-version", v)
 		} else {
 			h.Set("anthropic-version", "2023-06-01")
 		}
-		if b := strings.TrimSpace(req.Headers.Get("Anthropic-Beta")); b != "" {
+		if b := headerGetFold(req.Headers, "Anthropic-Beta"); b != "" {
 			h.Set("anthropic-beta", b)
 		}
 	}
-	// Forward session affinity and optional client-supplied closed-model provider keys.
+	// Forward session affinity, cache isolation, and optional client-supplied provider keys.
 	for _, name := range []string{
 		"X-Session-Affinity",
+		"X-Multi-Turn-Session-Id",
+		"X-Prompt-Cache-Isolation-Key",
 		"X-Session-Id",
 		"X-Claude-Code-Session-Id",
 		"Session-Id",
@@ -271,14 +273,56 @@ func buildUpstreamHeaders(req executorRequest, key string) http.Header {
 		"X-Anthropic-Api-Key",
 		"X-Openai-Api-Key",
 	} {
-		if v := strings.TrimSpace(req.Headers.Get(name)); v != "" {
+		if v := headerGetFold(req.Headers, name); v != "" {
 			h.Set(name, v)
 		}
 	}
-	if sid, ok := req.Metadata["canonical_session_id"].(string); ok && strings.TrimSpace(sid) != "" && h.Get("X-Session-Id") == "" {
-		h.Set("X-Session-Id", strings.TrimSpace(sid))
+	// Fireworks Serverless uses X-Session-Affinity for replica-sticky KV cache routing.
+	if h.Get("X-Session-Affinity") == "" {
+		if sid := resolveSessionAffinity(req); sid != "" {
+			h.Set("X-Session-Affinity", sid)
+		}
 	}
 	return h
+}
+
+func resolveSessionAffinity(req executorRequest) string {
+	for _, name := range []string{
+		"X-Multi-Turn-Session-Id",
+		"X-Claude-Code-Session-Id",
+		"X-Session-Id",
+		"Session-Id",
+		"X-Fireworks-Session-Id",
+	} {
+		if v := headerGetFold(req.Headers, name); v != "" {
+			return v
+		}
+	}
+	if sid, ok := req.Metadata["canonical_session_id"].(string); ok {
+		return strings.TrimSpace(sid)
+	}
+	return ""
+}
+
+// headerGetFold reads a header case-insensitively even when req.Headers was
+// populated via json.Unmarshal (which preserves non-canonical lowercase keys).
+func headerGetFold(h http.Header, name string) string {
+	if len(h) == 0 {
+		return ""
+	}
+	if v := strings.TrimSpace(h.Get(name)); v != "" {
+		return v
+	}
+	for k, vals := range h {
+		if strings.EqualFold(k, name) {
+			for _, v := range vals {
+				if s := strings.TrimSpace(v); s != "" {
+					return s
+				}
+			}
+		}
+	}
+	return ""
 }
 
 func classEnvelope(e *errclass.Error) []byte {

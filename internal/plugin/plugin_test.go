@@ -391,6 +391,50 @@ func TestPrioritySuffixInjectsServiceTierAndRewritesModel(t *testing.T) {
 	}
 }
 
+func TestSessionAffinityAutoMapping(t *testing.T) {
+	// Explicit X-Session-Affinity is preserved.
+	h1 := buildUpstreamHeaders(executorRequest{
+		ExecutorRequest: pluginapi.ExecutorRequest{
+			SourceFormat: "claude",
+			Headers: http.Header{
+				"x-session-affinity":       {"explicit-1"},
+				"x-claude-code-session-id": {"cc-2"},
+				"anthropic-version":        {"2024-01-01"},
+			},
+			Metadata: map[string]any{"canonical_session_id": "canon-3"},
+		},
+	}, "fw_key")
+	if got := h1.Get("X-Session-Affinity"); got != "explicit-1" {
+		t.Fatalf("explicit X-Session-Affinity = %q, want explicit-1", got)
+	}
+	if got := h1.Get("anthropic-version"); got != "2024-01-01" {
+		t.Fatalf("lowercase anthropic-version not forwarded: %q", got)
+	}
+
+	// Lowercase x-claude-code-session-id maps to X-Session-Affinity.
+	h2 := buildUpstreamHeaders(executorRequest{
+		ExecutorRequest: pluginapi.ExecutorRequest{
+			SourceFormat: "claude",
+			Headers:      http.Header{"x-claude-code-session-id": {"cc-session-42"}},
+			Metadata:     map[string]any{"canonical_session_id": "canon-3"},
+		},
+	}, "fw_key")
+	if got := h2.Get("X-Session-Affinity"); got != "cc-session-42" {
+		t.Fatalf("mapped X-Session-Affinity = %q, want cc-session-42", got)
+	}
+
+	// CPA canonical_session_id fallback populates X-Session-Affinity.
+	h3 := buildUpstreamHeaders(executorRequest{
+		ExecutorRequest: pluginapi.ExecutorRequest{
+			SourceFormat: "openai",
+			Metadata:     map[string]any{"canonical_session_id": "canon-99"},
+		},
+	}, "fw_key")
+	if got := h3.Get("X-Session-Affinity"); got != "canon-99" {
+		t.Fatalf("canonical fallback X-Session-Affinity = %q, want canon-99", got)
+	}
+}
+
 func writeTestFile(path string, data []byte) error {
 	return os.WriteFile(path, data, 0o600)
 }

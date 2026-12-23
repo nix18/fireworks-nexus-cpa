@@ -96,9 +96,15 @@ func TestParsePlanLabel(t *testing.T) {
 		want string
 	}{
 		{`{"nexusPlans":[{"state":"ACTIVE","tier":"PRO"}]}`, "Pro"},
+		{`{"nexusPlans":[{"state":"ACTIVE","tier":"PRO","level":"STANDARD"}]}`, "Pro"},
+		{`{"nexusPlans":[{"state":"ACTIVE","tier":"PRO","level":"LEVEL_UNSPECIFIED"}]}`, "Pro"},
+		{`{"nexusPlans":[{"state":"ACTIVE","tier":"PRO","level":"ULTRA"}]}`, "Ultra"},
 		{`{"nexusPlans":[{"state":"ACTIVE","tier":"TEAMS"}]}`, "Team"},
+		{`{"nexusPlans":[{"state":"ACTIVE","tier":"TEAMS","level":"STANDARD"}]}`, "Team"},
+		{`{"nexusPlans":[{"state":"ACTIVE","tier":"TEAMS","level":"ULTRA"}]}`, "Team Ultra"},
 		{`{"nexusPlans":[{"state":"CANCELING","level":"ULTRA"}]}`, "Ultra"},
-		{`{"nexusPlans":[{"state":"ENDED","tier":"PRO"},{"state":"ACTIVE","tier":"ENTERPRISE"}]}`, "Enterprise"},
+		{`{"nexusPlans":[{"state":"ENDED","tier":"PRO"},{"state":"ACTIVE","tier":"ENTERPRISE","level":"STANDARD"}]}`, "Enterprise"},
+		{`{"nexusPlans":[{"state":"ACTIVE","level":"STANDARD"}]}`, "Standard"},
 		{`{}`, "Nexus"},
 	}
 	for _, tc := range cases {

@@ -203,11 +203,41 @@ func parsePlanLabel(body []byte) string {
 	if picked == nil {
 		picked = &decoded.NexusPlans[0]
 	}
-	raw := strings.TrimSpace(picked.Level)
-	if raw == "" {
-		raw = strings.TrimSpace(picked.Tier)
+	return resolvePlanDisplay(picked.Tier, picked.Level)
+}
+
+func resolvePlanDisplay(tier, level string) string {
+	t := normalizePlanEnum(tier, "NEXUS_PLAN_TIER_", "TIER_")
+	l := normalizePlanEnum(level, "NEXUS_PLAN_LEVEL_", "LEVEL_")
+
+	// level="STANDARD" (or unspecified/default) is the baseline sub-level of tier
+	// (e.g. Pro has tier="PRO", level="STANDARD"); only distinct upgraded levels
+	// such as "ULTRA" / "MAX" should refine or override the tier display name.
+	baselineLevel := l == "" || l == "STANDARD" || l == "DEFAULT" || l == "UNSPECIFIED"
+	if baselineLevel {
+		if t != "" {
+			return formatPlanTier(t)
+		}
+		if l == "STANDARD" {
+			return "Standard"
+		}
+		return "Nexus"
 	}
-	return formatPlanTier(raw)
+	if t == "" || t == "PRO" || t == l {
+		return formatPlanTier(l)
+	}
+	return formatPlanTier(t) + " " + formatPlanTier(l)
+}
+
+func normalizePlanEnum(raw string, prefixes ...string) string {
+	s := strings.ToUpper(strings.TrimSpace(raw))
+	for _, p := range prefixes {
+		s = strings.TrimPrefix(s, p)
+	}
+	if s == "UNSPECIFIED" {
+		return ""
+	}
+	return s
 }
 
 func formatPlanTier(raw string) string {
@@ -220,6 +250,8 @@ func formatPlanTier(raw string) string {
 		return "Team"
 	case "ULTRA":
 		return "Ultra"
+	case "MAX":
+		return "Max"
 	case "ENTERPRISE":
 		return "Enterprise"
 	default:

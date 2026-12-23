@@ -1,5 +1,7 @@
 # fireworks-nexus-cpa
 
+简体中文 | [English](README_EN.md)
+
 CLIProxyAPI（CPA）的 Fireworks Nexus 原生插件，支持 CPA 面板与 CPA Manager Plus（CPAMP）。
 
 将 Fireworks Nexus 订阅接入为单一 Provider（`fireworks-nexus`），统一管理多账号 Key 池、动态模型目录、三协议转发以及 5 小时滚动/月度额度查询。

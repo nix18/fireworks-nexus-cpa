@@ -269,6 +269,7 @@ func normalizeNexusQuota(body []byte, plan string) (pluginapi.QuotaFetchResponse
 		plan = "Nexus"
 	}
 	buckets := make([]pluginapi.QuotaBucket, 0, 2)
+	hasRolling := false
 	for _, spec := range []struct {
 		name string
 		win  *quotaWindow
@@ -298,6 +299,9 @@ func normalizeNexusQuota(body []byte, plan string) (pluginapi.QuotaFetchResponse
 		if rem > 1 {
 			rem = 1
 		}
+		if spec.name == "rolling" {
+			hasRolling = true
+		}
 		buckets = append(buckets, pluginapi.QuotaBucket{
 			Window:            spec.name,
 			RemainingFraction: rem,
@@ -306,6 +310,12 @@ func normalizeNexusQuota(body []byte, plan string) (pluginapi.QuotaFetchResponse
 	}
 	if len(buckets) == 0 {
 		return pluginapi.QuotaFetchResponse{}, fmt.Errorf("quota response has no readings")
+	}
+	if !hasRolling {
+		buckets = append([]pluginapi.QuotaBucket{{
+			Window:            "rolling",
+			RemainingFraction: 1,
+		}}, buckets...)
 	}
 	return pluginapi.QuotaFetchResponse{
 		Subscription: &pluginapi.QuotaSubscription{Plan: plan},

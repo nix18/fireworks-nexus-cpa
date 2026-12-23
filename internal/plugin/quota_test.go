@@ -114,6 +114,31 @@ func TestParsePlanLabel(t *testing.T) {
 	}
 }
 
+func TestNormalizeNexusQuotaNullRollingWindow(t *testing.T) {
+	for _, body := range []string{
+		`{"monthly":{"usedPercent":12,"endTime":"2027-01-23T00:00:00Z"},"rollingWindow":null}`,
+		`{"monthly":{"usedPercent":12,"endTime":"2027-01-23T00:00:00Z"},"rollingWindow":{}}`,
+	} {
+		resp, err := normalizeNexusQuota([]byte(body), "Pro")
+		if err != nil {
+			t.Fatalf("normalizeNexusQuota(%s) error: %v", body, err)
+		}
+		if len(resp.Groups) != 1 || len(resp.Groups[0].Buckets) != 2 {
+			t.Fatalf("normalizeNexusQuota(%s) unexpected buckets: %+v", body, resp.Groups)
+		}
+		b0, b1 := resp.Groups[0].Buckets[0], resp.Groups[0].Buckets[1]
+		if b0.Window != "rolling" || b0.RemainingFraction != 1.0 || b0.ResetTime != "" {
+			t.Fatalf("normalizeNexusQuota(%s) unexpected rolling bucket: %+v", body, b0)
+		}
+		if b1.Window != "monthly" || math.Abs(b1.RemainingFraction-0.88) > 1e-6 || b1.ResetTime != "2027-01-23T00:00:00Z" {
+			t.Fatalf("normalizeNexusQuota(%s) unexpected monthly bucket: %+v", body, b1)
+		}
+	}
+	if _, err := normalizeNexusQuota([]byte(`{}`), "Pro"); err == nil {
+		t.Fatal("expected error for empty quota response {}")
+	}
+}
+
 func TestNormalizeNexusQuotaRejectsInvalid(t *testing.T) {
 	for _, body := range []string{
 		`{}`,

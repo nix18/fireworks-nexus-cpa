@@ -1,5 +1,4 @@
-## fireworks-nexus-cpa v0.1.3
+## fireworks-nexus-cpa v0.1.4
 
-- 自动将 `X-Multi-Turn-Session-Id`、`X-Claude-Code-Session-Id`、`X-Session-Id`、`Session-Id` 或 CPA `canonical_session_id` 映射到 `X-Session-Affinity`，提升 Fireworks Serverless 多轮对话的 Prompt Cache 命中率
-- 修复 JSON 反序列化后小写请求头（如 `x-claude-code-session-id`、`anthropic-version`）未被大小写不敏感匹配的问题
-- 透传 `X-Multi-Turn-Session-Id` 与 `X-Prompt-Cache-Isolation-Key`
+- 当 Nexus 配额响应中 `rollingWindow` 为空（`null` 或缺少 `usedPercent`）但 `monthly` 有有效读数时，补齐 `rolling` 窗口（`RemainingFraction = 1.0`，`ResetTime = ""`）并排在 `monthly` 之前
+- 保持 `rollingWindow` 与 `monthly` 同时缺失或为空响应时返回错误，避免伪造配额读数

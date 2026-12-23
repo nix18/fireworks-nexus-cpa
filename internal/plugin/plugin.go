@@ -22,7 +22,7 @@ const (
 	pluginName        = "fireworks-nexus-cpa"
 	pluginDisplayName = "Fireworks Nexus"
 	pluginAuthor      = "nix18"
-	pluginVersion     = "0.1.3"
+	pluginVersion     = "0.1.4"
 	githubRepoURL     = "https://github.com/nix18/fireworks-nexus-cpa"
 	pluginLogo        = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiIgZmlsbD0ibm9uZSI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSI5NiIgZmlsbD0iIzY3MjBGRiIvPjxwYXRoIGQ9Ik0yNTYgOTZMMzA0IDIxMkw0MjAgMjU2TDMwNCAzMDBMMjU2IDQxNkwyMDggMzAwTDkyIDI1NkwyMDggMjEyTDI1NiA5NloiIGZpbGw9IndoaXRlIi8+PC9zdmc+"
 )

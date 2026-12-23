@@ -57,8 +57,9 @@ jobs:
             ext: dylib
           - goos: darwin
             goarch: arm64
-            runner: macos-15
+            runner: macos-15-intel
             ext: dylib
+            cross_darwin_arm64: true
           - goos: windows
             goarch: amd64
             runner: windows-2025
@@ -92,10 +93,21 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          CGO_ENABLED=1 GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} \
-            go build -trimpath -buildmode=c-shared \
-              -ldflags "-s -w" \
-              -o "dist/${LIB_NAME}" .
+          if [[ "${{ matrix.cross_darwin_arm64 }}" == "true" ]]; then
+            CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 \
+              CC="clang -arch arm64" \
+              CGO_CFLAGS="-arch arm64" \
+              CGO_LDFLAGS="-arch arm64" \
+              go build -trimpath -buildmode=c-shared \
+                -ldflags "-s -w" \
+                -o "dist/${LIB_NAME}" .
+            file "dist/${LIB_NAME}" | grep -q "arm64"
+          else
+            CGO_ENABLED=1 GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} \
+              go build -trimpath -buildmode=c-shared \
+                -ldflags "-s -w" \
+                -o "dist/${LIB_NAME}" .
+          fi
           rm -f "dist/${PLUGIN_ID}.h"
 
       - name: Package plugin

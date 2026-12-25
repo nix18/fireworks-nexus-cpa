@@ -22,7 +22,7 @@ const (
 	pluginName        = "fireworks-nexus-cpa"
 	pluginDisplayName = "Fireworks Nexus"
 	pluginAuthor      = "nix18"
-	pluginVersion     = "0.1.4"
+	pluginVersion     = "0.1.5"
 	githubRepoURL     = "https://github.com/nix18/fireworks-nexus-cpa"
 	pluginLogo        = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiIgZmlsbD0ibm9uZSI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSI5NiIgZmlsbD0iIzY3MjBGRiIvPjxwYXRoIGQ9Ik0yNTYgOTZMMzA0IDIxMkw0MjAgMjU2TDMwNCAzMDBMMjU2IDQxNkwyMDggMzAwTDkyIDI1NkwyMDggMjEyTDI1NiA5NloiIGZpbGw9IndoaXRlIi8+PC9zdmc+"
 )
@@ -281,10 +281,21 @@ func (m *Manager) handleModels() ([]byte, error) {
 				MaxCompletionTokens:       rec.OutputLimit,
 				SupportedInputModalities:  rec.InputModes,
 				SupportedOutputModalities: rec.OutputModes,
+				Thinking:                  defaultFireworksThinking(),
 			})
 		}
 	}
 	return okEnvelope(pluginapi.ModelResponse{Provider: ProviderID, Models: models}), nil
+}
+
+func defaultFireworksThinking() *pluginapi.ThinkingSupport {
+	return &pluginapi.ThinkingSupport{
+		Min:            1024,
+		Max:            131072,
+		ZeroAllowed:    true,
+		DynamicAllowed: true,
+		Levels:         []string{"none", "low", "medium", "high", "xhigh", "max"},
+	}
 }
 
 var shutdownDrainTimeout = 15 * time.Second

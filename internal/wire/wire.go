@@ -49,7 +49,22 @@ func PrepareRequest(wireModel, serviceTier string, body []byte, formatLabel stri
 			tierSame = true
 		}
 	}
-	if modelSame && tierSame {
+	thinkingModified := false
+	if formatLabel == "openai" {
+		if rawEffort, hasEffort := req["reasoning_effort"]; hasEffort {
+			var effort string
+			if json.Unmarshal(rawEffort, &effort) == nil && strings.EqualFold(strings.TrimSpace(effort), "minimal") {
+				req["reasoning_effort"] = json.RawMessage(`"none"`)
+				thinkingModified = true
+			}
+			// Fireworks rejects Chat Completions requests containing both thinking and reasoning_effort.
+			if _, hasThinking := req["thinking"]; hasThinking {
+				delete(req, "thinking")
+				thinkingModified = true
+			}
+		}
+	}
+	if modelSame && tierSame && !thinkingModified {
 		return body, nil
 	}
 	req["model"] = encodedModel

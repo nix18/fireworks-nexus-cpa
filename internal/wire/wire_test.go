@@ -25,6 +25,16 @@ func TestRewriteRequestModel(t *testing.T) {
 	if !strings.Contains(string(prioOut), `"service_tier":"priority"`) || !strings.Contains(string(prioOut), `"model":"accounts/fireworks/models/deepseek-v4p1-flash-1214"`) {
 		t.Fatalf("unexpected priority body: %s", string(prioOut))
 	}
+
+	// OpenAI Chat: minimal -> none and drop conflicting thinking when reasoning_effort is set.
+	conflictBody := []byte(`{"model":"fireworks-nexus/glm-5p3","reasoning_effort":"minimal","thinking":{"type":"enabled","budget_tokens":2048},"messages":[]}`)
+	cleanOut, eErr := PrepareRequest("accounts/fireworks/models/glm-5p3", "", conflictBody, "openai")
+	if eErr != nil {
+		t.Fatalf("PrepareRequest thinking normalization error: %v", eErr)
+	}
+	if !strings.Contains(string(cleanOut), `"reasoning_effort":"none"`) || strings.Contains(string(cleanOut), `"thinking"`) {
+		t.Fatalf("expected minimal->none and thinking dropped, got %s", string(cleanOut))
+	}
 }
 
 func TestModelRewriterPreservesAutoSubstitution(t *testing.T) {

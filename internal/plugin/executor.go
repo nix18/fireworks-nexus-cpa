@@ -88,6 +88,13 @@ func (m *Manager) resolveExecution(req executorRequest) (*resolvedExecution, []b
 	}, nil
 }
 
+func requestBody(req executorRequest) []byte {
+	if len(req.Payload) > 0 {
+		return req.Payload
+	}
+	return req.OriginalRequest
+}
+
 func (m *Manager) handleExecute(request []byte) ([]byte, error) {
 	var req executorRequest
 	if err := json.Unmarshal(request, &req); err != nil {
@@ -100,7 +107,7 @@ func (m *Manager) handleExecute(request []byte) ([]byte, error) {
 	if res == nil {
 		return failEnv, nil
 	}
-	upstreamBody, eErr := wire.PrepareRequest(res.rec.WireID, res.rec.ServiceTier, req.OriginalRequest, req.SourceFormat)
+	upstreamBody, eErr := wire.PrepareRequest(res.rec.WireID, res.rec.ServiceTier, requestBody(req), req.SourceFormat)
 	if eErr != nil {
 		return classEnvelope(eErr), nil
 	}
@@ -138,7 +145,7 @@ func (m *Manager) executeStream(req executorRequest) ([]byte, error) {
 	if res == nil {
 		return failEnv, nil
 	}
-	upstreamBody, eErr := wire.PrepareRequest(res.rec.WireID, res.rec.ServiceTier, req.OriginalRequest, req.SourceFormat)
+	upstreamBody, eErr := wire.PrepareRequest(res.rec.WireID, res.rec.ServiceTier, requestBody(req), req.SourceFormat)
 	if eErr != nil {
 		return classEnvelope(eErr), nil
 	}

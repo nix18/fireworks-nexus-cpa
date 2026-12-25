@@ -435,6 +435,64 @@ func TestSessionAffinityAutoMapping(t *testing.T) {
 	}
 }
 
+func TestPayloadPriorityAndThinkingMetadata(t *testing.T) {
+	var sentBody string
+	bridge := NewHostBridge(func(method string, payload []byte) ([]byte, error) {
+		switch method {
+		case pluginabi.MethodHostAuthList:
+			return okEnvelope(hostAuthListResponse{}), nil
+		case pluginabi.MethodHostHTTPDo:
+			var req hostHTTPReq
+			_ = json.Unmarshal(payload, &req)
+			if req.Method == http.MethodGet {
+				return okEnvelope(pluginapi.HTTPResponse{
+					StatusCode: http.StatusOK,
+					Body:       []byte(`{"data":[{"id":"accounts/fireworks/models/deepseek-v4p1-flash-1214","serverless_mode":"standard","use_cases":["coding"]}]}`),
+				}), nil
+			}
+			sentBody = string(req.Body)
+			return okEnvelope(pluginapi.HTTPResponse{
+				StatusCode: http.StatusOK,
+				Body:       []byte(`{"id":"1","model":"deepseek-v4p1-flash-1214","choices":[]}`),
+			}), nil
+		default:
+			return okEnvelope(struct{}{}), nil
+		}
+	})
+	mgr := NewManager(bridge)
+	defer mgr.HandleCall(pluginabi.MethodPluginShutdown, nil)
+
+	regReq, _ := json.Marshal(lifecycleRequest{ConfigYAML: []byte("api-keys:\n  - fw_think_key_12345678\n")})
+	if env := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodPluginRegister, regReq)); !env.OK {
+		t.Fatalf("register failed: %+v", env.Error)
+	}
+
+	mRaw := mustCall(t, mgr, pluginabi.MethodModelStatic, nil)
+	var mResp pluginapi.ModelResponse
+	_ = json.Unmarshal(decodeEnv(t, mRaw).Result, &mResp)
+	if len(mResp.Models) == 0 || mResp.Models[0].Thinking == nil || !mResp.Models[0].Thinking.ZeroAllowed || len(mResp.Models[0].Thinking.Levels) == 0 {
+		t.Fatalf("expected ThinkingSupport on published models, got %+v", mResp.Models)
+	}
+
+	// CPA puts suffix/rule-processed body in Payload; plugin must prefer Payload over OriginalRequest.
+	execReq, _ := json.Marshal(executorRequest{
+		ExecutorRequest: pluginapi.ExecutorRequest{
+			Model:           "fireworks-nexus/deepseek-v4p1-flash-1214",
+			SourceFormat:    "openai",
+			Payload:         []byte(`{"model":"fireworks-nexus/deepseek-v4p1-flash-1214","reasoning_effort":"max","messages":[{"role":"user","content":"hi"}]}`),
+			OriginalRequest: []byte(`{"model":"fireworks-nexus/deepseek-v4p1-flash-1214(max)","messages":[{"role":"user","content":"hi"}]}`),
+			AuthProvider:    ProviderID,
+			AuthAttributes:  map[string]string{"api_key": "fw_think_key_12345678"},
+		},
+	})
+	if env := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodExecutorExecute, execReq)); !env.OK {
+		t.Fatalf("execute failed: %+v", env.Error)
+	}
+	if !strings.Contains(sentBody, `"reasoning_effort":"max"`) {
+		t.Fatalf("expected Payload reasoning_effort to be forwarded, got %s", sentBody)
+	}
+}
+
 func writeTestFile(path string, data []byte) error {
 	return os.WriteFile(path, data, 0o600)
 }

@@ -1,4 +1,5 @@
-## fireworks-nexus-cpa v0.1.4
+## fireworks-nexus-cpa v0.1.5
 
-- 当 Nexus 配额响应中 `rollingWindow` 为空（`null` 或缺少 `usedPercent`）但 `monthly` 有有效读数时，补齐 `rolling` 窗口（`RemainingFraction = 1.0`，`ResetTime = ""`）并排在 `monthly` 之前
-- 保持 `rollingWindow` 与 `monthly` 同时缺失或为空响应时返回错误，避免伪造配额读数
+- 执行请求优先读取 CPA 处理后的 `req.Payload`（兜底 `req.OriginalRequest`），使 CPA 括号思考强度后缀（如 `model(high)`、`model(max)`、`model(none)`）及全局 `payload` 规则正常生效
+- 模型目录声明 `ThinkingSupport` 档位（`none` / `low` / `medium` / `high` / `xhigh` / `max`）
+- OpenAI Chat 兼容保护：将 Fireworks 不支持的 `reasoning_effort: "minimal"` 规范化为 `"none"`，并在同时存在 `reasoning_effort` 与 `thinking` 时移除冲突的 `thinking` 字段

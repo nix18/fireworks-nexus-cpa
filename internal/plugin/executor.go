@@ -75,7 +75,7 @@ func (m *Manager) resolveExecution(req executorRequest) (*resolvedExecution, []b
 	}
 
 	var rewriter *wire.ModelRewriter
-	if cfg.ResponseModelPrefixed() && req.Model == rec.PublicID {
+	if cfg.ModelPrefix.ApplyToResponse && req.Model == rec.PublicID {
 		baseShort := strings.TrimSuffix(rec.ShortID, catalog.PrioritySuffix)
 		rewriter = wire.NewModelRewriter(rec.PublicID, rec.WireID, rec.ShortID, baseShort)
 	}

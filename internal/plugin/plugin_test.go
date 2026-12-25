@@ -493,6 +493,60 @@ func TestPayloadPriorityAndThinkingMetadata(t *testing.T) {
 	}
 }
 
+func TestUnprefixedResponseModelRestoresWireIDToShortID(t *testing.T) {
+	bridge := NewHostBridge(func(method string, payload []byte) ([]byte, error) {
+		switch method {
+		case pluginabi.MethodHostAuthList:
+			return okEnvelope(hostAuthListResponse{}), nil
+		case pluginabi.MethodHostHTTPDo:
+			var req hostHTTPReq
+			_ = json.Unmarshal(payload, &req)
+			if req.Method == http.MethodGet {
+				return okEnvelope(pluginapi.HTTPResponse{
+					StatusCode: http.StatusOK,
+					Body: []byte(`{"data":[
+						{"id":"accounts/fireworks/models/deepseek-v4p1-flash-1214","serverless_mode":"standard","use_cases":["coding"]},
+						{"id":"accounts/fireworks/models/deepseek-v4p1-flash-1214","serverless_mode":"flex","usage_identifier":"accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex"}
+					]}`),
+				}), nil
+			}
+			return okEnvelope(pluginapi.HTTPResponse{
+				StatusCode: http.StatusOK,
+				Body:       []byte(`{"id":"msg_1","model":"accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex","content":[{"type":"text","text":"pong"}]}`),
+			}), nil
+		default:
+			return okEnvelope(struct{}{}), nil
+		}
+	})
+	mgr := NewManager(bridge)
+	defer mgr.HandleCall(pluginabi.MethodPluginShutdown, nil)
+
+	cfgYAML := []byte("api-keys:\n  - fw_unprefixed_12345678\nmodel-prefix:\n  enabled: false\n")
+	regReq, _ := json.Marshal(lifecycleRequest{ConfigYAML: cfgYAML})
+	if env := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodPluginRegister, regReq)); !env.OK {
+		t.Fatalf("register failed: %+v", env.Error)
+	}
+
+	execReq, _ := json.Marshal(executorRequest{
+		ExecutorRequest: pluginapi.ExecutorRequest{
+			Model:          "deepseek-v4p1-flash-1214-flex",
+			SourceFormat:   "claude",
+			Payload:        []byte(`{"model":"deepseek-v4p1-flash-1214-flex","max_tokens":16,"messages":[{"role":"user","content":"ping"}]}`),
+			AuthProvider:   ProviderID,
+			AuthAttributes: map[string]string{"api_key": "fw_unprefixed_12345678"},
+		},
+	})
+	env := decodeEnv(t, mustCall(t, mgr, pluginabi.MethodExecutorExecute, execReq))
+	if !env.OK {
+		t.Fatalf("execute failed: %+v", env.Error)
+	}
+	var eResp pluginapi.ExecutorResponse
+	_ = json.Unmarshal(env.Result, &eResp)
+	if !strings.Contains(string(eResp.Payload), `"model":"deepseek-v4p1-flash-1214-flex"`) {
+		t.Fatalf("expected wire model restored to short id, got %s", string(eResp.Payload))
+	}
+}
+
 func writeTestFile(path string, data []byte) error {
 	return os.WriteFile(path, data, 0o600)
 }

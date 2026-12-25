@@ -667,8 +667,7 @@ const settingsPageHTML = `<!doctype html>
 
   document.addEventListener('input', function (ev) { var k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-key'); if (k) markDirty(k); });
   document.addEventListener('change', function (ev) { var k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-key'); if (k) markDirty(k); });
-  function syncPrefixResponse() { $('prefix-response').disabled = !$('prefix-enabled').checked; }
-  $('prefix-enabled').addEventListener('change', syncPrefixResponse);
+  function syncPrefixResponse() {}
 
   function parseDur(s) {
     if (!s) return 0;
@@ -729,7 +728,7 @@ const settingsPageHTML = `<!doctype html>
       var mp = {};
       if (!pe) mp.enabled = false;
       if (pv) mp.value = pv;
-      if (pe && !$('prefix-response').checked) mp['apply-to-response'] = false;
+      if (!$('prefix-response').checked) mp['apply-to-response'] = false;
       patch['model-prefix'] = Object.keys(mp).length ? mp : null;
     }
     if (d['protocols']) {

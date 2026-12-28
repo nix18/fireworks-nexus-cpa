@@ -24,7 +24,14 @@ CLIProxyAPI（CPA）的 Fireworks Nexus 原生插件，支持 CPA 面板与 CPA 
 
 ## 安装
 
-### 从 Release 安装
+### 从 CPA 插件商店安装（推荐）
+
+插件已上架官方 [CLIProxyAPI-Plugins-Store](https://github.com/router-for-me/CLIProxyAPI-Plugins-Store)：
+
+1. 在 CPA 面板打开 **插件管理 → 插件商店**，搜索 `fireworks-nexus-cpa` 并直接点击安装、启用。
+2. 打开左侧导航 **插件页面 → Fireworks Nexus**，添加 API Key 并保存即可生效，无需重启。
+
+### 从 Release 手动安装
 
 1. 在 [Releases](https://github.com/nix18/fireworks-nexus-cpa/releases) 下载对应平台的 `fireworks-nexus-cpa_<version>_<os>_<arch>.zip` 与 `checksums.txt`。
 2. 校验 SHA-256 后，将压缩包内的动态库（`.dll` / `.so` / `.dylib`）复制到 CPA 的 `plugins/<os>/<arch>/` 目录。

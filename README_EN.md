@@ -24,7 +24,14 @@ Exposes Fireworks Nexus subscriptions under a single provider (`fireworks-nexus`
 
 ## Install
 
-### From Releases
+### From CPA Plugin Store (Recommended)
+
+This plugin is available in the official [CLIProxyAPI-Plugins-Store](https://github.com/router-for-me/CLIProxyAPI-Plugins-Store):
+
+1. In the CPA panel, open **Plugins -> Plugin Store**, find `fireworks-nexus-cpa`, and click **Install** and enable it.
+2. Open **Plugin Pages -> Fireworks Nexus** in the sidebar, add your API key, and save (no restart needed).
+
+### Manual Install from Releases
 
 1. Download `fireworks-nexus-cpa_<version>_<os>_<arch>.zip` and `checksums.txt` from [Releases](https://github.com/nix18/fireworks-nexus-cpa/releases).
 2. Verify the SHA-256 checksum and copy the shared library (`.dll`, `.so`, or `.dylib`) into CPA's `plugins/<os>/<arch>/` directory.

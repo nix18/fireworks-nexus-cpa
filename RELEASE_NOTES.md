@@ -1,4 +1,4 @@
-## fireworks-nexus-cpa v0.1.6
+## fireworks-nexus-cpa v0.1.7
 
-- 修复关闭模型前缀（`model-prefix.enabled: false`）时，响应中的上游长路径（如 `accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex`）未被还原回请求的短模型名，导致监控统计出现模型不一致的问题
-- 设置页中 `model-prefix.apply-to-response` 开关在关闭前缀时保持可编辑状态
+- 重构插件设置页视觉与交互（参考 Linear × Raycast 开发者控制台设计体系与 Fireworks 品牌紫配色，零外部依赖、完整支持深浅色主题与中英文跟随）
+- 新增顶部状态概览卡片（Key 池数量 / 白名单模式 / 协议与前缀实时预览）、Toggle Switch 开关、协议开关卡片、Tag Chip 模型白名单与彩色档位标签弹窗选择器，并将上游地址与超时限制收纳至可折叠高级设置面板

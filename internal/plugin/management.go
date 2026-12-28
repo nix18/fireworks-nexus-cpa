@@ -149,71 +149,411 @@ const settingsPageHTML = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fireworks Nexus 设置</title>
 <style>
- :root { color-scheme: light dark; --bg: var(--bg-primary, #ffffff); --fg: var(--text-primary, #1f2328); --muted: var(--text-secondary, #6b7280); --line: var(--border-color, rgba(127,127,127,.28)); --card: rgba(127,127,127,.06); --accent: var(--primary-color, #6720ff); --danger: var(--danger-color, #dc2626); --ok: var(--success-color, #16a34a); }
- @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="white"]) { --bg: var(--bg-primary, #16181d); --fg: var(--text-primary, #e6e8eb); --muted: var(--text-secondary, #9aa1ab); --card: rgba(255,255,255,.04); } }
- :root[data-theme="dark"] { --bg: var(--bg-primary, #16181d); --fg: var(--text-primary, #e6e8eb); --muted: var(--text-secondary, #9aa1ab); --card: rgba(255,255,255,.04); color-scheme: dark; }
+ :root {
+  color-scheme: light dark;
+  --canvas: #fafafa;
+  --surface-1: #ffffff;
+  --surface-2: #f4f4f7;
+  --surface-3: #ececf2;
+  --hairline: #e4e5eb;
+  --hairline-strong: #cfd2dc;
+  --ink: #111318;
+  --ink-muted: #5d6270;
+  --ink-subtle: #8b909e;
+  --accent: #6720ff;
+  --accent-hover: #5616e0;
+  --accent-soft: rgba(103, 32, 255, .10);
+  --accent-border: rgba(103, 32, 255, .28);
+  --accent-glow: rgba(103, 32, 255, .07);
+  --ok: #16a34a;
+  --ok-soft: rgba(22, 163, 74, .12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, .12);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, .10);
+  --info: #0284c7;
+  --info-soft: rgba(2, 132, 199, .12);
+  --shadow-sm: 0 1px 2px rgba(17, 19, 24, .05);
+  --shadow-lg: 0 18px 50px rgba(17, 19, 24, .16), 0 2px 8px rgba(17, 19, 24, .06);
+  --footer-bg: rgba(255, 255, 255, .86);
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, Menlo, monospace;
+ }
+ @media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="white"]) {
+   --canvas: #09090b;
+   --surface-1: #111114;
+   --surface-2: #16161a;
+   --surface-3: #1d1e24;
+   --hairline: #23252a;
+   --hairline-strong: #34363e;
+   --ink: #f7f8f8;
+   --ink-muted: #9aa1ab;
+   --ink-subtle: #666b75;
+   --accent: #7c3aed;
+   --accent-hover: #8b5cf6;
+   --accent-soft: rgba(124, 58, 237, .16);
+   --accent-border: rgba(139, 92, 246, .38);
+   --accent-glow: rgba(124, 58, 237, .22);
+   --ok: #59d499;
+   --ok-soft: rgba(89, 212, 153, .14);
+   --warn: #ffc533;
+   --warn-soft: rgba(255, 197, 51, .14);
+   --danger: #ff6161;
+   --danger-soft: rgba(255, 97, 97, .14);
+   --info: #57c1ff;
+   --info-soft: rgba(87, 193, 255, .14);
+   --shadow-sm: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 1px 3px rgba(0, 0, 0, .4);
+   --shadow-lg: 0 24px 64px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .05) inset;
+   --footer-bg: rgba(17, 17, 20, .86);
+  }
+ }
+ :root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #09090b;
+  --surface-1: #111114;
+  --surface-2: #16161a;
+  --surface-3: #1d1e24;
+  --hairline: #23252a;
+  --hairline-strong: #34363e;
+  --ink: #f7f8f8;
+  --ink-muted: #9aa1ab;
+  --ink-subtle: #666b75;
+  --accent: #7c3aed;
+  --accent-hover: #8b5cf6;
+  --accent-soft: rgba(124, 58, 237, .16);
+  --accent-border: rgba(139, 92, 246, .38);
+  --accent-glow: rgba(124, 58, 237, .22);
+  --ok: #59d499;
+  --ok-soft: rgba(89, 212, 153, .14);
+  --warn: #ffc533;
+  --warn-soft: rgba(255, 197, 51, .14);
+  --danger: #ff6161;
+  --danger-soft: rgba(255, 97, 97, .14);
+  --info: #57c1ff;
+  --info-soft: rgba(87, 193, 255, .14);
+  --shadow-sm: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 1px 3px rgba(0, 0, 0, .4);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .05) inset;
+  --footer-bg: rgba(17, 17, 20, .86);
+ }
  :root[data-theme="light"], :root[data-theme="white"] { color-scheme: light; }
+
  * { box-sizing: border-box; }
- body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
- .wrap { max-width: 920px; margin: 0 auto; padding: 20px 20px 96px; }
- header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 14px; }
- h1 { font-size: 19px; margin: 0; }
- .muted { color: var(--muted); font-size: 12.5px; }
- .pill { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
- .link { background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; font-size: 12.5px; min-height: 0; }
- section { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 14px 16px 16px; margin: 0 0 14px; }
- h2 { font-size: 14.5px; margin: 0 0 10px; }
- .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; }
- label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
- label.f > span.t { color: var(--fg); font-size: 13px; }
- input[type=text], input[type=password] { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; }
- input::placeholder { color: var(--muted); opacity: .75; }
- .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin-right: 18px; cursor: pointer; }
- button.b { padding: 6px 13px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; font: inherit; font-size: 13px; }
- button.b:hover { border-color: var(--accent); }
- button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+ html, body { margin: 0; padding: 0; }
+ body {
+  background: var(--canvas);
+  background-image: radial-gradient(ellipse 72% 320px at 50% -40px, var(--accent-glow), transparent 72%);
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font: 14px/1.55 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+ }
+ ::selection { background: var(--accent-soft); color: var(--ink); }
+ ::-webkit-scrollbar { width: 8px; height: 8px; }
+ ::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 4px; }
+
+ .wrap { max-width: 960px; margin: 0 auto; padding: 24px 20px 108px; }
+
+ /* Hero Header */
+ .hero {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 14px 20px; padding: 18px 20px; margin-bottom: 16px;
+  border: 1px solid var(--hairline); border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface-1) 100%);
+  box-shadow: var(--shadow-sm);
+ }
+ .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+ .logo {
+  width: 40px; height: 40px; border-radius: 10px; flex: 0 0 40px;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+  box-shadow: 0 6px 18px rgba(103, 32, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .25);
+ }
+ .brand-txt { min-width: 0; }
+ .brand-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+ h1 { font-size: 18px; font-weight: 650; letter-spacing: -.02em; margin: 0; }
+ .brand-sub { color: var(--ink-muted); font-size: 12.5px; margin-top: 2px; }
+ .hero-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+ .mono { font-family: var(--font-mono); }
+ .pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--hairline-strong); background: var(--surface-2); color: var(--ink-muted);
+ }
+ .pill.ok { border-color: rgba(89, 212, 153, .32); background: var(--ok-soft); color: var(--ok); }
+ .pill.accent { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); font-family: var(--font-mono); font-size: 11.5px; }
+ .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-subtle); }
+ .pill.ok .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+ .link { background: none; border: none; color: var(--ink-muted); cursor: pointer; padding: 4px 8px; border-radius: 7px; font: inherit; font-size: 12.5px; transition: color .15s, background .15s; }
+ .link:hover { color: var(--ink); background: var(--surface-3); }
+
+ /* Overview Metrics Strip */
+ .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+ .stat {
+  border: 1px solid var(--hairline); border-radius: 12px; background: var(--surface-1);
+  padding: 12px 15px; display: flex; flex-direction: column; gap: 4px;
+  transition: border-color .15s;
+ }
+ .stat:hover { border-color: var(--hairline-strong); }
+ .stat-k { font-size: 11.5px; color: var(--ink-subtle); letter-spacing: .01em; display: flex; align-items: center; justify-content: space-between; }
+ .stat-v { font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: -.01em; }
+ .stat-s { font-size: 12px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+ /* Cards / Sections */
+ section.card {
+  border: 1px solid var(--hairline); border-radius: 14px; background: var(--surface-1);
+  padding: 18px 20px; margin: 0 0 14px; box-shadow: var(--shadow-sm);
+ }
+ .sec-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+ .sec-title { display: flex; align-items: center; gap: 8px; }
+ h2 { font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+ .sec-desc { color: var(--ink-muted); font-size: 12.5px; margin: 3px 0 0; }
+ .code-tag {
+  font-family: var(--font-mono); font-size: 11px; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--hairline); color: var(--ink-muted);
+ }
+
+ /* Form Controls */
+ .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px 16px; }
+ label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ink-muted); }
+ label.f > span.t { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; font-weight: 500; }
+ input[type=text], input[type=password] {
+  width: 100%; height: 36px; padding: 0 11px;
+  border: 1px solid var(--hairline-strong); border-radius: 8px;
+  background: var(--surface-2); color: var(--ink); font: inherit; font-size: 13px;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+ }
+ input[type=text]:focus, input[type=password]:focus {
+  outline: none; border-color: var(--accent); background: var(--surface-1);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+ }
+ input::placeholder { color: var(--ink-subtle); }
+
+ /* Buttons */
+ button.b {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 34px; padding: 0 13px; border-radius: 8px;
+  border: 1px solid var(--hairline-strong); background: var(--surface-2); color: var(--ink);
+  cursor: pointer; font: inherit; font-size: 13px; font-weight: 500;
+  transition: background .15s, border-color .15s, transform .08s, color .15s;
+ }
+ button.b:hover:not(:disabled) { background: var(--surface-3); border-color: var(--ink-subtle); }
+ button.b:active:not(:disabled) { transform: translateY(1px); }
+ button.primary {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .18);
+ }
+ button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
  button.danger { color: var(--danger); }
- button:disabled { opacity: .5; cursor: default; }
- .row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(200px, 2.4fr) auto auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+ button.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: rgba(255, 97, 97, .35); }
+ button.icon-btn { width: 34px; padding: 0; color: var(--ink-muted); }
+ button.icon-btn:hover:not(:disabled) { color: var(--ink); }
+ button:disabled { opacity: .45; cursor: default; }
+
+ /* Toggle Switch */
+ .toggle-list { border: 1px solid var(--hairline); border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+ .toggle-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 11px 14px; border-bottom: 1px solid var(--hairline); cursor: pointer;
+  transition: background .12s;
+ }
+ .toggle-row:last-child { border-bottom: none; }
+ .toggle-row:hover { background: var(--surface-3); }
+ .toggle-meta { min-width: 0; }
+ .toggle-title { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: var(--ink); flex-wrap: wrap; }
+ .toggle-sub { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+ .sw { position: relative; flex: 0 0 38px; width: 38px; height: 22px; }
+ .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+ .sw-track {
+  position: absolute; inset: 0; border-radius: 999px;
+  background: var(--hairline-strong); transition: background .18s;
+ }
+ .sw-track::after {
+  content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+  transition: transform .18s cubic-bezier(.22, 1, .36, 1);
+ }
+ .sw input:checked + .sw-track { background: var(--accent); }
+ .sw input:checked + .sw-track::after { transform: translateX(16px); }
+ .sw input:focus-visible + .sw-track { box-shadow: 0 0 0 3px var(--accent-soft); }
+
+ /* Protocol Cards */
+ .proto-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+ .proto-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 13px; border: 1px solid var(--hairline); border-radius: 10px;
+  background: var(--surface-2); cursor: pointer; transition: border-color .15s, background .15s;
+ }
+ .proto-card:hover { border-color: var(--hairline-strong); background: var(--surface-3); }
+ .proto-card.on { border-color: var(--accent-border); background: var(--accent-soft); }
+ .proto-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+ .proto-path { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+
+ /* Key Pool Rows */
+ .key-row {
+  display: grid; grid-template-columns: 30px minmax(110px, 1fr) minmax(200px, 2.5fr) auto auto;
+  gap: 8px; align-items: center; padding: 9px 10px; margin-bottom: 8px;
+  border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface-2);
+  transition: border-color .15s;
+ }
+ .key-row:hover { border-color: var(--hairline-strong); }
+ .key-idx {
+  width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  background: var(--surface-3); color: var(--ink-muted); border: 1px solid var(--hairline);
+ }
+
+ /* Whitelist Chips */
  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
- .bar .grow { flex: 1 1 200px; }
- .listbox { border: 1px solid var(--line); border-radius: 10px; min-height: 46px; max-height: 300px; overflow: auto; background: var(--bg); }
- .item { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--line); }
- .item:last-child { border-bottom: none; }
- .item .id { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; flex: 1 1 auto; word-break: break-all; }
- .item .x { min-height: 0; border: none; background: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 6px; }
- .item .x:hover { color: var(--danger); background: var(--card); }
- .empty { padding: 12px; color: var(--muted); font-size: 12.5px; }
+ .bar .grow { flex: 1 1 220px; }
+ .chip-box {
+  border: 1px solid var(--hairline); border-radius: 10px; padding: 10px 12px;
+  min-height: 52px; max-height: 260px; overflow: auto; background: var(--surface-2);
+  display: flex; flex-wrap: wrap; gap: 7px; align-content: flex-start;
+ }
+ .tag {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 4px 6px 4px 10px; border-radius: 7px;
+  border: 1px solid var(--hairline-strong); background: var(--surface-1);
+  font-family: var(--font-mono); font-size: 12px; color: var(--ink);
+ }
+ .tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ .tag .x {
+  border: none; background: none; color: var(--ink-subtle); cursor: pointer;
+  width: 18px; height: 18px; border-radius: 4px; display: grid; place-items: center;
+  font-size: 14px; line-height: 1; padding: 0;
+ }
+ .tag .x:hover { color: var(--danger); background: var(--danger-soft); }
+
+ .empty {
+  width: 100%; padding: 14px 12px; color: var(--ink-muted); font-size: 12.5px;
+  text-align: center; border: 1px dashed var(--hairline-strong); border-radius: 8px;
+ }
+ .prefix-box {
+  display: grid; grid-template-columns: minmax(200px, 1fr) auto; gap: 10px; align-items: end;
+  margin-bottom: 12px;
+ }
+ .preview-pill {
+  height: 36px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--accent-border); background: var(--accent-soft);
+  font-family: var(--font-mono); font-size: 12px; color: var(--ink);
+ }
+
+ /* Collapsible Advanced Section */
+ details.adv {
+  border: 1px solid var(--hairline); border-radius: 14px; background: var(--surface-1);
+  margin: 0 0 14px; box-shadow: var(--shadow-sm); overflow: hidden;
+ }
+ details.adv summary {
+  list-style: none; cursor: pointer; padding: 15px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  user-select: none; transition: background .15s;
+ }
+ details.adv summary::-webkit-details-marker { display: none; }
+ details.adv summary:hover { background: var(--surface-2); }
+ .chev { transition: transform .18s ease; color: var(--ink-muted); flex: 0 0 auto; }
+ details.adv[open] .chev { transform: rotate(180deg); }
+ .adv-body { padding: 4px 20px 20px; border-top: 1px solid var(--hairline); }
+ .adv-sub { font-size: 12px; font-weight: 600; color: var(--ink-subtle); text-transform: uppercase; letter-spacing: .06em; margin: 16px 0 10px; }
+
+ /* Inline checkbox */
+ .check { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink); cursor: pointer; }
+ .check input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+ .muted { color: var(--ink-muted); font-size: 12.5px; }
  .err { color: var(--danger); font-size: 12.5px; }
  .ok { color: var(--ok); font-size: 12.5px; }
- footer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); }
- footer .in { max-width: 920px; margin: 0 auto; padding: 10px 20px; display: flex; gap: 10px; align-items: center; }
- footer .msg { flex: 1 1 auto; font-size: 12.5px; }
- .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
- .dialog { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; width: min(720px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
- .dialog .hd { padding: 14px 16px 8px; }
- .dialog .bd { padding: 0 16px; overflow: auto; flex: 1 1 auto; }
- .dialog .ft { padding: 12px 16px; display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--line); }
- .pick { display: flex; align-items: baseline; gap: 10px; padding: 6px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
- .pick .id { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
- .pick .nm { color: var(--muted); font-size: 12px; }
- .chip { font-size: 11px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+
+ /* Floating Frosted Footer */
+ footer {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  padding: 12px 16px; pointer-events: none;
+ }
+ footer .in {
+  pointer-events: auto; max-width: 920px; margin: 0 auto; padding: 10px 14px 10px 18px;
+  display: flex; gap: 10px; align-items: center;
+  border: 1px solid var(--hairline-strong); border-radius: 12px;
+  background: var(--footer-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
+  box-shadow: var(--shadow-lg); transition: border-color .2s;
+ }
+ footer.dirty .in { border-color: var(--accent-border); }
+ footer .msg { flex: 1 1 auto; font-size: 12.5px; display: flex; align-items: center; gap: 8px; }
+ .dirty-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: none; flex: 0 0 7px; }
+ footer.dirty .dirty-dot { display: inline-block; box-shadow: 0 0 0 3px var(--accent-soft); }
+
+ /* Command-Palette Modal Picker */
+ .overlay {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgba(0, 0, 0, .55);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+ }
+ .dialog {
+  background: var(--surface-1); color: var(--ink);
+  border: 1px solid var(--hairline-strong); border-radius: 14px;
+  width: min(740px, 100%); max-height: calc(100vh - 36px);
+  display: flex; flex-direction: column; box-shadow: var(--shadow-lg); overflow: hidden;
+ }
+ .dialog .hd { padding: 14px 16px 10px; border-bottom: 1px solid var(--hairline); background: var(--surface-2); }
+ .dialog .bd { padding: 6px 12px; overflow: auto; flex: 1 1 auto; }
+ .dialog .ft { padding: 11px 16px; display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--hairline); background: var(--surface-2); }
+ .pick {
+  display: flex; align-items: center; gap: 10px; padding: 8px 8px;
+  border-radius: 8px; cursor: pointer; transition: background .1s;
+ }
+ .pick:hover { background: var(--surface-2); }
+ .pick input { accent-color: var(--accent); width: 15px; height: 15px; flex: 0 0 15px; }
+ .pick .id { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink); }
+ .pick .nm { color: var(--ink-muted); font-size: 12px; }
+ .chip {
+  font-family: var(--font-mono); font-size: 11px; padding: 1px 7px; border-radius: 999px;
+  border: 1px solid var(--hairline-strong); background: var(--surface-2); color: var(--ink-muted);
+ }
+ .chip.m-flex { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+ .chip.m-ultrafast, .chip.m-fast { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+ .chip.m-priority { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+ .chip.m-router { color: var(--info); background: var(--info-soft); border-color: transparent; }
  .sp { flex: 1 1 auto; }
  [hidden] { display: none !important; }
- @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+ @media (max-width: 720px) {
+  .stats, .proto-grid { grid-template-columns: 1fr; }
+  .key-row { grid-template-columns: 1fr; }
+  .key-idx { display: none; }
+  .prefix-box { grid-template-columns: 1fr; }
+ }
 </style>
 </head>
 <body>
 <div class="wrap">
-<header>
-  <h1>Fireworks Nexus 设置</h1>
-  <span id="conn" class="pill">未连接</span>
-  <button id="change-key" class="link" type="button" hidden>更换管理密钥</button>
+<header class="hero">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2.5L14.4 9.1L21 11.5L14.4 13.9L12 20.5L9.6 13.9L3 11.5L9.6 9.1L12 2.5Z" fill="#fff"/><circle cx="18.5" cy="5.5" r="1.5" fill="#ddd6fe"/></svg>
+    </div>
+    <div class="brand-txt">
+      <div class="brand-title">
+        <h1>Fireworks Nexus 设置</h1>
+        <span class="pill accent">fireworks-nexus</span>
+      </div>
+      <div class="brand-sub">管理 Fireworks Nexus 订阅 Key 池、动态模型目录与三协议路由转发</div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <span id="conn-pill" class="pill"><span class="dot"></span><span id="conn">未连接</span></span>
+    <button id="change-key" class="link" type="button" hidden>更换管理密钥</button>
+  </div>
 </header>
 
-<section id="auth-box" hidden>
-  <h2>连接管理接口</h2>
-  <p class="muted" style="margin:0 0 10px">设置页通过管理接口读写本插件配置。若登录面板时勾选了“记住密码”，这里会自动复用；否则请粘贴一次 CPA 管理密钥或 CPAMP 管理员密钥。</p>
+<section id="auth-box" class="card" hidden>
+  <div class="sec-hd">
+    <div>
+      <h2>连接管理接口</h2>
+      <p class="sec-desc">设置页通过管理接口读写本插件配置。若登录面板时勾选了“记住密码”，这里会自动复用；否则请粘贴一次 CPA 管理密钥或 CPAMP 管理员密钥。</p>
+    </div>
+  </div>
   <div class="bar">
     <input class="grow" type="password" id="auth-key" placeholder="CPA 管理密钥 / CPAMP 管理员密钥" autocomplete="current-password">
     <label class="check"><input type="checkbox" id="auth-remember">本次浏览器会话记住</label>
@@ -223,79 +563,182 @@ const settingsPageHTML = `<!doctype html>
 </section>
 
 <div id="form" hidden>
-  <section>
-    <h2>API Key</h2>
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-k"><span>API Key 池</span><span class="code-tag">api-keys</span></div>
+      <div id="st-keys" class="stat-v">0 个 Key</div>
+      <div id="st-keys-sub" class="stat-s">无 Key 时插件保持空闲</div>
+    </div>
+    <div class="stat">
+      <div class="stat-k"><span>模型白名单</span><span class="code-tag">models-whitelist</span></div>
+      <div id="st-wl" class="stat-v">全部开放</div>
+      <div id="st-wl-sub" class="stat-s">发布目录中的全部模型</div>
+    </div>
+    <div class="stat">
+      <div class="stat-k"><span>协议与前缀</span><span class="code-tag">protocols</span></div>
+      <div id="st-proto" class="stat-v">3 / 3 已启用</div>
+      <div id="st-proto-sub" class="stat-s mono">fireworks-nexus/*</div>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="sec-hd">
+      <div>
+        <div class="sec-title"><h2>Nexus API Key</h2><span class="code-tag">api-keys</span></div>
+        <p class="sec-desc">请使用在 nexus.fireworks.ai 设置页创建的长期 Nexus API Key（fw_...），支持 ${ENV_VAR} 环境变量引用。</p>
+      </div>
+      <button id="key-add" class="b primary" type="button">＋ 添加 Key</button>
+    </div>
     <div id="keys"></div>
-    <div class="bar"><button id="key-add" class="b" type="button">＋ 添加 Key</button><span class="muted">请使用在 nexus.fireworks.ai 设置页创建的 Nexus API Key（fw_...）。无 Key 时插件保持空闲且不保留凭证文件。</span></div>
   </section>
 
-  <section>
-    <h2>模型白名单</h2>
+  <section class="card">
+    <div class="sec-hd">
+      <div>
+        <div class="sec-title"><h2>模型白名单</h2><span class="code-tag">models-whitelist</span></div>
+        <p class="sec-desc">留空表示发布目录中的全部模型；配置后仅对外暴露所选模型。</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="wl-pick" class="b primary" type="button">选择模型…</button>
+        <button id="wl-clear" class="b danger" type="button">清空</button>
+      </div>
+    </div>
     <div class="bar">
-      <button id="wl-pick" class="b primary" type="button">选择模型…</button>
-      <button id="wl-clear" class="b danger" type="button">全部删除</button>
       <input class="grow" type="text" id="wl-manual" placeholder="手动添加模型 ID，例如 auto、glm-latest 或 fireworks-nexus/glm-latest">
       <button id="wl-add" class="b" type="button">添加</button>
     </div>
-    <div id="wl" class="listbox"></div>
-    <div id="wl-count" class="muted" style="margin-top:6px"></div>
+    <div id="wl" class="chip-box"></div>
+    <div id="wl-count" class="muted" style="margin-top:8px"></div>
   </section>
 
-  <section>
-    <h2>上游与模型目录</h2>
-    <div class="grid">
-      <label class="f"><span class="t">base-url</span><input type="text" id="base-url" data-key="base-url" placeholder="https://api.fireworks.ai"><span>留空 = https://api.fireworks.ai（US 区域可填 https://us.api.fireworks.ai）</span></label>
-      <label class="f"><span class="t">catalog-url</span><input type="text" id="catalog-url" data-key="catalog-url" placeholder="https://api.fireworks.ai/v1/serverless/models"><span>留空 = {base-url}/v1/serverless/models</span></label>
-      <label class="f"><span class="t">catalog.refresh-interval</span><input type="text" id="refresh-interval" data-key="catalog" placeholder="15m"><span>目录刷新间隔，最小 1m；留空 = 15m</span></label>
-      <label class="f"><span class="t">catalog 选项</span>
-        <label class="check"><input type="checkbox" id="coding-only" data-key="catalog">仅保留编程模型与路由（coding）</label>
-        <label class="check" style="margin-top:4px"><input type="checkbox" id="priority-suffix" data-key="catalog">为支持 Priority 的模型生成 :priority 后缀</label>
-        <label class="check" style="margin-top:4px"><input type="checkbox" id="stale" data-key="catalog">刷新失败时继续使用上一份目录</label>
+  <section class="card">
+    <div class="sec-hd">
+      <div>
+        <div class="sec-title"><h2>协议通道、前缀与目录策略</h2></div>
+        <p class="sec-desc">控制客户端协议转发、对外模型命名以及 Serverless 目录过滤行为。</p>
+      </div>
+    </div>
+
+    <div class="proto-grid">
+      <label class="proto-card" id="pc-chat">
+        <div>
+          <div class="proto-name">OpenAI Chat</div>
+          <div class="proto-path">/chat/completions</div>
+        </div>
+        <span class="sw"><input type="checkbox" id="p-chat" data-key="protocols"><span class="sw-track"></span></span>
+      </label>
+      <label class="proto-card" id="pc-messages">
+        <div>
+          <div class="proto-name">Anthropic Messages</div>
+          <div class="proto-path">/messages</div>
+        </div>
+        <span class="sw"><input type="checkbox" id="p-messages" data-key="protocols"><span class="sw-track"></span></span>
+      </label>
+      <label class="proto-card" id="pc-responses">
+        <div>
+          <div class="proto-name">OpenAI Responses</div>
+          <div class="proto-path">/responses</div>
+        </div>
+        <span class="sw"><input type="checkbox" id="p-responses" data-key="protocols"><span class="sw-track"></span></span>
+      </label>
+    </div>
+
+    <div class="prefix-box">
+      <label class="f"><span class="t">模型前缀 <span class="code-tag">model-prefix.value</span></span><input type="text" id="prefix-value" data-key="model-prefix" placeholder="fireworks-nexus"><span>对外模型名格式：前缀/模型；留空默认 fireworks-nexus</span></label>
+      <div class="preview-pill" title="对外模型名预览"><span class="muted" style="font-family:var(--font-ui)">预览</span><span id="prefix-preview">fireworks-nexus/auto</span></div>
+    </div>
+
+    <div class="toggle-list">
+      <label class="toggle-row">
+        <div class="toggle-meta">
+          <div class="toggle-title">启用模型前缀 <span class="code-tag">model-prefix.enabled</span></div>
+          <div class="toggle-sub">开启后以 &lt;前缀&gt;/&lt;模型&gt; 发布，关闭后直接发布短模型名</div>
+        </div>
+        <span class="sw"><input type="checkbox" id="prefix-enabled" data-key="model-prefix"><span class="sw-track"></span></span>
+      </label>
+      <label class="toggle-row">
+        <div class="toggle-meta">
+          <div class="toggle-title">响应模型名还原 <span class="code-tag">model-prefix.apply-to-response</span></div>
+          <div class="toggle-sub">将上游返回的长路由 ID 还原为客户端请求的模型名（auto 实际路由到的底层模型保持原样）</div>
+        </div>
+        <span class="sw"><input type="checkbox" id="prefix-response" data-key="model-prefix"><span class="sw-track"></span></span>
+      </label>
+      <label class="toggle-row">
+        <div class="toggle-meta">
+          <div class="toggle-title">仅保留编程模型与路由 <span class="code-tag">catalog.coding-only</span></div>
+          <div class="toggle-sub">过滤非 coding 标签模型，保留同基座的 flex / fast / ultrafast / priority 档</div>
+        </div>
+        <span class="sw"><input type="checkbox" id="coding-only" data-key="catalog"><span class="sw-track"></span></span>
+      </label>
+      <label class="toggle-row">
+        <div class="toggle-meta">
+          <div class="toggle-title">生成 Priority 加速后缀 <span class="code-tag">catalog.priority-suffix</span></div>
+          <div class="toggle-sub">为支持 Priority 档的模型生成 :priority 虚拟后缀，请求时自动注入 service_tier</div>
+        </div>
+        <span class="sw"><input type="checkbox" id="priority-suffix" data-key="catalog"><span class="sw-track"></span></span>
+      </label>
+      <label class="toggle-row">
+        <div class="toggle-meta">
+          <div class="toggle-title">目录刷新失败降级保留 <span class="code-tag">catalog.stale-while-unavailable</span></div>
+          <div class="toggle-sub">上游目录接口异常时继续沿用上一份可用快照，避免模型列表被清空</div>
+        </div>
+        <span class="sw"><input type="checkbox" id="stale" data-key="catalog"><span class="sw-track"></span></span>
       </label>
     </div>
   </section>
 
-  <section>
-    <h2>模型前缀与协议</h2>
-    <div class="grid">
-      <label class="f"><span class="t">model-prefix.value</span><input type="text" id="prefix-value" data-key="model-prefix" placeholder="fireworks-nexus"><span>对外模型名：前缀/模型；留空 = fireworks-nexus</span></label>
-      <label class="f"><span class="t">model-prefix.enabled</span><label class="check"><input type="checkbox" id="prefix-enabled" data-key="model-prefix">启用前缀</label></label>
-      <label class="f"><span class="t">model-prefix.apply-to-response</span><label class="check"><input type="checkbox" id="prefix-response" data-key="model-prefix">响应中的模型名也带前缀</label><span>使响应模型名与请求一致（auto 实际路由到的底层模型仍保持原样）</span></label>
-    </div>
-    <div style="margin-top:10px">
-      <label class="check"><input type="checkbox" id="p-chat" data-key="protocols">chat-completions</label>
-      <label class="check"><input type="checkbox" id="p-messages" data-key="protocols">messages</label>
-      <label class="check"><input type="checkbox" id="p-responses" data-key="protocols">responses</label>
-    </div>
-  </section>
+  <details class="adv" id="adv-box">
+    <summary>
+      <div>
+        <div class="sec-title"><h2>高级设置</h2><span id="adv-badge" class="pill" hidden></span></div>
+        <div class="sec-desc">自定义上游网关地址、目录刷新间隔、流式超时与响应体大小上限</div>
+      </div>
+      <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </summary>
+    <div class="adv-body">
+      <div class="adv-sub">上游与目录</div>
+      <div class="grid">
+        <label class="f"><span class="t">网关根地址 <span class="code-tag">base-url</span></span><input type="text" id="base-url" data-key="base-url" placeholder="https://api.fireworks.ai"><span>留空 = https://api.fireworks.ai（US 区域可填 https://us.api.fireworks.ai）</span></label>
+        <label class="f"><span class="t">模型目录地址 <span class="code-tag">catalog-url</span></span><input type="text" id="catalog-url" data-key="catalog-url" placeholder="https://api.fireworks.ai/v1/serverless/models"><span>留空 = {base-url}/v1/serverless/models</span></label>
+        <label class="f"><span class="t">目录刷新间隔 <span class="code-tag">catalog.refresh-interval</span></span><input type="text" id="refresh-interval" data-key="catalog" placeholder="15m"><span>最小 1m；留空 = 15m</span></label>
+      </div>
 
-  <section>
-    <h2>超时与限制</h2>
-    <div class="grid">
-      <label class="f"><span class="t">request-timeout</span><input type="text" id="request-timeout" data-key="request-timeout" placeholder="5m"><span>非流式请求与流建立超时；留空 = 5m</span></label>
-      <label class="f"><span class="t">stream-idle-timeout</span><input type="text" id="stream-idle-timeout" data-key="stream-idle-timeout" placeholder="5m"><span>两个流式数据块的最大间隔；留空 = 5m</span></label>
-      <label class="f"><span class="t">max-stream-duration</span><input type="text" id="max-stream-duration" data-key="max-stream-duration" placeholder="30m"><span>单个流的最长时长；留空 = 30m</span></label>
-      <label class="f"><span class="t">max-response-bytes</span><input type="text" id="max-response-bytes" data-key="max-response-bytes" placeholder="67108864" inputmode="numeric"><span>响应体上限（字节）；留空 = 64 MiB</span></label>
+      <div class="adv-sub">超时与限制</div>
+      <div class="grid">
+        <label class="f"><span class="t">请求建连超时 <span class="code-tag">request-timeout</span></span><input type="text" id="request-timeout" data-key="request-timeout" placeholder="5m"><span>非流式请求与流建立超时；留空 = 5m</span></label>
+        <label class="f"><span class="t">流静音超时 <span class="code-tag">stream-idle-timeout</span></span><input type="text" id="stream-idle-timeout" data-key="stream-idle-timeout" placeholder="5m"><span>相邻流式数据块的最大间隔；留空 = 5m</span></label>
+        <label class="f"><span class="t">单流总时长上限 <span class="code-tag">max-stream-duration</span></span><input type="text" id="max-stream-duration" data-key="max-stream-duration" placeholder="30m"><span>单个流的最长持续时间；留空 = 30m</span></label>
+        <label class="f"><span class="t">响应体上限 <span class="code-tag">max-response-bytes</span></span><input type="text" id="max-response-bytes" data-key="max-response-bytes" placeholder="67108864" inputmode="numeric"><span>单位字节；留空 = 64 MiB</span></label>
+      </div>
+
+      <div class="toggle-list" style="margin-top:14px">
+        <label class="toggle-row">
+          <div class="toggle-meta">
+            <div class="toggle-title">允许明文 HTTP 上游 <span class="code-tag">allow-http</span></div>
+            <div class="toggle-sub">仅用于本地调试或内网网关代理，生产环境建议保持关闭</div>
+          </div>
+          <span class="sw"><input type="checkbox" id="allow-http" data-key="allow-http"><span class="sw-track"></span></span>
+        </label>
+      </div>
     </div>
-    <div style="margin-top:10px"><label class="check"><input type="checkbox" id="allow-http" data-key="allow-http">allow-http：允许 http:// 上游（仅本地测试）</label></div>
-  </section>
+  </details>
 </div>
 </div>
 
 <footer id="footer" hidden>
   <div class="in">
-    <span id="msg" class="msg muted"></span>
+    <span class="msg"><span class="dirty-dot"></span><span id="msg" class="muted"></span></span>
     <button id="reload" class="b" type="button">放弃更改</button>
-    <button id="save" class="b primary" type="button">保存</button>
+    <button id="save" class="b primary" type="button">保存配置</button>
   </div>
 </footer>
 
 <div id="picker" class="overlay" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="picker-title">
     <div class="hd">
-      <div class="bar" style="margin-bottom:8px"><h2 id="picker-title" style="margin:0">选择模型</h2><span class="sp"></span><span id="picker-src" class="muted"></span></div>
-      <div class="bar" style="margin-bottom:6px">
-        <input class="grow" type="text" id="picker-q" placeholder="搜索模型 ID / 名称，例如 glm">
+      <div class="bar" style="margin-bottom:10px"><h2 id="picker-title" style="margin:0">选择模型</h2><span class="sp"></span><span id="picker-src" class="muted"></span></div>
+      <div class="bar" style="margin-bottom:0">
+        <input class="grow" type="text" id="picker-q" placeholder="搜索模型 ID / 名称，例如 deepseek、glm、flex">
         <button id="picker-all" class="b" type="button">全选当前</button>
         <button id="picker-none" class="b" type="button">清空</button>
       </div>
@@ -336,6 +779,7 @@ const settingsPageHTML = `<!doctype html>
   var ZH = panelLanguage().indexOf('zh') === 0;
   var EN = {
     'Fireworks Nexus 设置': 'Fireworks Nexus Settings',
+    '管理 Fireworks Nexus 订阅 Key 池、动态模型目录与三协议路由转发': 'Manage Fireworks Nexus API key pool, dynamic model catalog, and native protocol routing',
     '未连接': 'Not connected',
     '更换管理密钥': 'Change key',
     '连接管理接口': 'Connect to management API',
@@ -343,55 +787,83 @@ const settingsPageHTML = `<!doctype html>
     'CPA 管理密钥 / CPAMP 管理员密钥': 'CPA management key / CPAMP admin key',
     '本次浏览器会话记住': 'Remember for this browser session',
     '连接': 'Connect',
+    'API Key 池': 'API Key Pool',
+    '无 Key 时插件保持空闲': 'Idle until at least one key is added',
+    '已配置多账号 Key 池': 'Active multi-key pool',
+    '模型白名单': 'Models Whitelist',
+    '全部开放': 'All Models',
+    '发布目录中的全部模型': 'Publishing all catalog models',
+    '仅发布白名单内模型': 'Restricted to selected models',
+    '协议与前缀': 'Protocols & Prefix',
+    '无前缀': 'No prefix',
     '＋ 添加 Key': '+ Add key',
-    '请使用在 nexus.fireworks.ai 设置页创建的 Nexus API Key（fw_...）。无 Key 时插件保持空闲且不保留凭证文件。': 'Use a Nexus API key (fw_...) created under nexus.fireworks.ai Settings. With no key the plugin stays idle and keeps no credential files.',
-    '模型白名单': 'Models whitelist',
+    '请使用在 nexus.fireworks.ai 设置页创建的长期 Nexus API Key（fw_...），支持 ${ENV_VAR} 环境变量引用。': 'Use a long-lived Nexus API key (fw_...) from nexus.fireworks.ai Settings. Supports ${ENV_VAR} references.',
+    '留空表示发布目录中的全部模型；配置后仅对外暴露所选模型。': 'Empty publishes all catalog models; otherwise only selected models are exposed.',
     '选择模型…': 'Select models…',
-    '全部删除': 'Remove all',
+    '清空': 'Clear',
     '手动添加模型 ID，例如 auto、glm-latest 或 fireworks-nexus/glm-latest': 'Add model ID manually, e.g. auto, glm-latest, or fireworks-nexus/glm-latest',
     '添加': 'Add',
-    '上游与模型目录': 'Upstream and model catalog',
+    '协议通道、前缀与目录策略': 'Protocols, Prefix & Catalog',
+    '控制客户端协议转发、对外模型命名以及 Serverless 目录过滤行为。': 'Configure protocol endpoints, public model naming, and serverless catalog filters.',
+    '模型前缀': 'Model prefix',
+    '对外模型名格式：前缀/模型；留空默认 fireworks-nexus': 'Public model format: prefix/model; empty defaults to fireworks-nexus',
+    '预览': 'Preview',
+    '启用模型前缀': 'Enable model prefix',
+    '开启后以 <前缀>/<模型> 发布，关闭后直接发布短模型名': 'Publish as <prefix>/<model> when enabled, or short model IDs when disabled',
+    '响应模型名还原': 'Restore response model name',
+    '将上游返回的长路由 ID 还原为客户端请求的模型名（auto 实际路由到的底层模型保持原样）': 'Rewrite echoed upstream wire IDs back to the requested model ID (real auto substitutions stay visible)',
+    '仅保留编程模型与路由': 'Coding models and routers only',
+    '过滤非 coding 标签模型，保留同基座的 flex / fast / ultrafast / priority 档': 'Keep coding-tagged models and their flex / fast / ultrafast / priority lanes',
+    '生成 Priority 加速后缀': 'Expose :priority suffix',
+    '为支持 Priority 档的模型生成 :priority 虚拟后缀，请求时自动注入 service_tier': 'Add :priority virtual suffix for priority-capable models and inject service_tier',
+    '目录刷新失败降级保留': 'Keep catalog on refresh failure',
+    '上游目录接口异常时继续沿用上一份可用快照，避免模型列表被清空': 'Retain the last good snapshot if upstream catalog refresh fails',
+    '高级设置': 'Advanced Settings',
+    '自定义上游网关地址、目录刷新间隔、流式超时与响应体大小上限': 'Custom gateway URLs, catalog refresh interval, stream timeouts, and response limits',
+    '上游与目录': 'Upstream & Catalog',
+    '网关根地址': 'Gateway Base URL',
     '留空 = https://api.fireworks.ai（US 区域可填 https://us.api.fireworks.ai）': 'Empty = https://api.fireworks.ai (use https://us.api.fireworks.ai for US residency)',
+    '模型目录地址': 'Catalog URL',
     '留空 = {base-url}/v1/serverless/models': 'Empty = {base-url}/v1/serverless/models',
-    '目录刷新间隔，最小 1m；留空 = 15m': 'Catalog refresh interval, minimum 1m; empty = 15m',
-    'catalog 选项': 'Catalog options',
-    '仅保留编程模型与路由（coding）': 'Coding models and routers only',
-    '为支持 Priority 的模型生成 :priority 后缀': 'Expose :priority suffix for priority-capable models',
-    '刷新失败时继续使用上一份目录': 'Keep the last catalog when a refresh fails',
-    '模型前缀与协议': 'Model prefix and protocols',
-    '对外模型名：前缀/模型；留空 = fireworks-nexus': 'Public model name: prefix/model; empty = fireworks-nexus',
-    '启用前缀': 'Enable prefix',
-    '响应中的模型名也带前缀': 'Prefix response model names',
-    '使响应模型名与请求一致（auto 实际路由到的底层模型仍保持原样）': 'Match response model names to the requested name (actual models served by auto stay visible)',
-    '超时与限制': 'Timeouts and limits',
+    '目录刷新间隔': 'Refresh Interval',
+    '最小 1m；留空 = 15m': 'Minimum 1m; empty = 15m',
+    '超时与限制': 'Timeouts & Limits',
+    '请求建连超时': 'Request Timeout',
     '非流式请求与流建立超时；留空 = 5m': 'Non-stream request and stream start timeout; empty = 5m',
-    '两个流式数据块的最大间隔；留空 = 5m': 'Max gap between stream chunks; empty = 5m',
-    '单个流的最长时长；留空 = 30m': 'Max duration of one stream; empty = 30m',
-    '响应体上限（字节）；留空 = 64 MiB': 'Response body limit in bytes; empty = 64 MiB',
-    'allow-http：允许 http:// 上游（仅本地测试）': 'allow-http: allow http:// upstream (local testing only)',
+    '流静音超时': 'Stream Idle Timeout',
+    '相邻流式数据块的最大间隔；留空 = 5m': 'Max gap between stream chunks; empty = 5m',
+    '单流总时长上限': 'Max Stream Duration',
+    '单个流的最长持续时间；留空 = 30m': 'Max duration of a single stream; empty = 30m',
+    '响应体上限': 'Max Response Bytes',
+    '单位字节；留空 = 64 MiB': 'Bytes; empty = 64 MiB',
+    '允许明文 HTTP 上游': 'Allow HTTP upstream',
+    '仅用于本地调试或内网网关代理，生产环境建议保持关闭': 'For local testing only; keep disabled in production',
     '放弃更改': 'Discard',
-    '保存': 'Save',
-    '选择模型': 'Select models',
-    '搜索模型 ID / 名称，例如 glm': 'Search model ID / name, e.g. glm',
+    '保存配置': 'Save Changes',
+    '选择模型': 'Select Models',
+    '搜索模型 ID / 名称，例如 deepseek、glm、flex': 'Search model ID / name, e.g. deepseek, glm, flex',
     '全选当前': 'Select shown',
-    '清空': 'Clear',
     '取消': 'Cancel',
-    '确定': 'OK',
+    '确定': 'Apply',
     '连接中…': 'Connecting…',
     '密钥无效（HTTP {status}）。在 CPAMP 中请使用 CPAMP 管理员密钥。': 'Invalid key (HTTP {status}). In CPAMP, use the CPAMP admin key.',
     '读取配置失败（HTTP {status}）：{detail}': 'Failed to read config (HTTP {status}): {detail}',
-    '已连接（复用面板登录）': 'Connected (panel login reused)',
+    '已连接（复用面板登录）': 'Connected (panel login)',
     '已连接': 'Connected',
     '请求失败：{detail}': 'Request failed: {detail}',
-    '有未保存的更改': 'Unsaved changes',
-    '配置已加载': 'Config loaded',
-    '尚未配置 Key（插件空闲）。点击“添加 Key”。': 'No key configured (plugin idle). Click "+ Add key".',
-    '名称（可选），例如 Pro-1': 'Name (optional), e.g. Pro-1',
+    '有 {n} 项未保存更改': '{n} unsaved change(s)',
+    '配置已同步': 'Configuration synced',
+    '{n} 个 Key': '{n} Key(s)',
+    '已选 {n} 个': '{n} selected',
+    '{n} / 3 已启用': '{n} / 3 enabled',
+    '{n} 项已自定义': '{n} customized',
+    '尚未配置 Key（插件当前空闲）。点击右上角“添加 Key”开始配置。': 'No key configured (plugin idle). Click "+ Add key" to begin.',
+    '名称（可选），例如 Pro-1': 'Label (optional), e.g. Pro-1',
     'fw_xxxxxxxxxxxxxxxx 或 ${FIREWORKS_NEXUS_API_KEY}': 'fw_xxxxxxxxxxxxxxxx or ${FIREWORKS_NEXUS_API_KEY}',
     '显示': 'Show',
     '隐藏': 'Hide',
     '删除': 'Remove',
-    '白名单为空：全部模型可用。点击“选择模型…”从模型目录中挑选。': 'Whitelist empty: all catalog models are available. Click "Select models…" to filter.',
+    '白名单为空：当前发布目录中的全部模型。点击“选择模型…”可按需筛选。': 'Whitelist empty: all catalog models are exposed. Click "Select models…" to filter.',
     '已选 {n} 个模型，仅这些模型对外发布并可调用': '{n} selected; only these models are published and callable',
     '正在获取模型目录…': 'Fetching model catalog…',
     '获取模型失败（HTTP {status}）。可关闭对话框后手动添加模型 ID。': 'Failed to fetch models (HTTP {status}). Close this dialog to add IDs manually.',
@@ -492,11 +964,43 @@ const settingsPageHTML = `<!doctype html>
     });
   }
 
-  function setMsg(text, cls) { var m = $('msg'); m.textContent = text || ''; m.className = 'msg ' + (cls || 'muted'); }
-  function markDirty(key) { S.dirty[key] = true; setMsg(t('有未保存的更改'), 'muted'); }
+  function setMsg(text, cls) { var m = $('msg'); m.textContent = text || ''; m.className = cls || 'muted'; }
+  function updateDirtyUI() {
+    var n = Object.keys(S.dirty).length;
+    $('footer').className = n ? 'dirty' : '';
+    if (n) setMsg(t('有 {n} 项未保存更改', { n: n }), 'muted');
+  }
+  function markDirty(key) { S.dirty[key] = true; updateDirtyUI(); updateOverview(); }
+
+  function updateOverview() {
+    var activeKeys = S.keys.filter(function (k) { return k.value.trim(); }).length;
+    $('st-keys').textContent = t('{n} 个 Key', { n: activeKeys });
+    $('st-keys-sub').textContent = activeKeys ? t('已配置多账号 Key 池') : t('无 Key 时插件保持空闲');
+
+    $('st-wl').textContent = S.whitelist.length ? t('已选 {n} 个', { n: S.whitelist.length }) : t('全部开放');
+    $('st-wl-sub').textContent = S.whitelist.length ? t('仅发布白名单内模型') : t('发布目录中的全部模型');
+
+    var pc = ($('p-chat').checked ? 1 : 0) + ($('p-messages').checked ? 1 : 0) + ($('p-responses').checked ? 1 : 0);
+    $('pc-chat').classList.toggle('on', $('p-chat').checked);
+    $('pc-messages').classList.toggle('on', $('p-messages').checked);
+    $('pc-responses').classList.toggle('on', $('p-responses').checked);
+    $('st-proto').textContent = t('{n} / 3 已启用', { n: pc });
+
+    var pe = $('prefix-enabled').checked;
+    var pv = $('prefix-value').value.trim() || 'fireworks-nexus';
+    $('prefix-preview').textContent = pe ? (pv + '/auto') : 'auto';
+    $('st-proto-sub').textContent = pe ? (pv + '/*') : t('无前缀');
+
+    var advIds = ['base-url', 'catalog-url', 'refresh-interval', 'request-timeout', 'stream-idle-timeout', 'max-stream-duration', 'max-response-bytes'];
+    var advN = advIds.filter(function (id) { return $(id).value.trim() !== ''; }).length + ($('allow-http').checked ? 1 : 0);
+    var ab = $('adv-badge');
+    ab.hidden = !advN;
+    if (advN) ab.textContent = t('{n} 项已自定义', { n: advN });
+  }
 
   function showAuth(errText) {
     $('form').hidden = true; $('footer').hidden = true; $('auth-box').hidden = false; $('change-key').hidden = true;
+    $('conn-pill').className = 'pill';
     $('conn').textContent = t('未连接');
     $('auth-err').textContent = errText || '';
     $('auth-key').focus();
@@ -504,11 +1008,13 @@ const settingsPageHTML = `<!doctype html>
 
   function connect(key, source) {
     S.key = key;
+    $('conn-pill').className = 'pill';
     $('conn').textContent = t('连接中…');
     return api('GET', CONFIG_URL).then(function (r) {
       if (r.status === 401 || r.status === 403) { S.key = ''; showAuth(source === 'panel' ? '' : t('密钥无效（HTTP {status}）。在 CPAMP 中请使用 CPAMP 管理员密钥。', { status: r.status })); return false; }
       if (!r.ok) { showAuth(t('读取配置失败（HTTP {status}）：{detail}', { status: r.status, detail: r.text.slice(0, 200) })); return false; }
       $('auth-box').hidden = true; $('form').hidden = false; $('footer').hidden = false; $('change-key').hidden = false;
+      $('conn-pill').className = 'pill ok';
       $('conn').textContent = source === 'panel' ? t('已连接（复用面板登录）') : t('已连接');
       fill(r.data && typeof r.data === 'object' ? r.data : {});
       return true;
@@ -545,27 +1051,30 @@ const settingsPageHTML = `<!doctype html>
     $('p-responses').checked = pr['responses'] !== false;
     ['request-timeout', 'stream-idle-timeout', 'max-stream-duration', 'max-response-bytes'].forEach(function (k) { $(k).value = str(cfg[k]); });
     $('allow-http').checked = cfg['allow-http'] === true;
-    setMsg(t('配置已加载'), 'muted');
+    $('footer').className = '';
+    updateOverview();
+    setMsg(t('配置已同步'), 'muted');
   }
 
   function renderKeys() {
     var box = $('keys');
     box.textContent = '';
     if (!S.keys.length) {
-      var e = document.createElement('div'); e.className = 'empty'; e.textContent = t('尚未配置 Key（插件空闲）。点击“添加 Key”。');
+      var e = document.createElement('div'); e.className = 'empty'; e.textContent = t('尚未配置 Key（插件当前空闲）。点击右上角“添加 Key”开始配置。');
       box.appendChild(e);
     }
     S.keys.forEach(function (k, idx) {
-      var row = document.createElement('div'); row.className = 'row';
+      var row = document.createElement('div'); row.className = 'key-row';
+      var badge = document.createElement('span'); badge.className = 'key-idx'; badge.textContent = String(idx + 1);
       var name = document.createElement('input'); name.type = 'text'; name.placeholder = t('名称（可选），例如 Pro-1'); name.value = k.name;
       name.addEventListener('input', function () { k.name = name.value; markDirty('api-keys'); });
-      var val = document.createElement('input'); val.type = 'password'; val.placeholder = t('fw_xxxxxxxxxxxxxxxx 或 ${FIREWORKS_NEXUS_API_KEY}'); val.value = k.value; val.autocomplete = 'off'; val.spellcheck = false;
+      var val = document.createElement('input'); val.type = 'password'; val.className = 'mono'; val.placeholder = t('fw_xxxxxxxxxxxxxxxx 或 ${FIREWORKS_NEXUS_API_KEY}'); val.value = k.value; val.autocomplete = 'off'; val.spellcheck = false;
       val.addEventListener('input', function () { k.value = val.value; markDirty('api-keys'); });
       var eye = document.createElement('button'); eye.type = 'button'; eye.className = 'b'; eye.textContent = t('显示');
       eye.addEventListener('click', function () { var hidden = val.type === 'password'; val.type = hidden ? 'text' : 'password'; eye.textContent = hidden ? t('隐藏') : t('显示'); });
       var del = document.createElement('button'); del.type = 'button'; del.className = 'b danger'; del.textContent = t('删除');
       del.addEventListener('click', function () { S.keys.splice(idx, 1); markDirty('api-keys'); renderKeys(); });
-      row.appendChild(name); row.appendChild(val); row.appendChild(eye); row.appendChild(del);
+      row.appendChild(badge); row.appendChild(name); row.appendChild(val); row.appendChild(eye); row.appendChild(del);
       box.appendChild(row);
     });
   }
@@ -575,12 +1084,12 @@ const settingsPageHTML = `<!doctype html>
     var box = $('wl');
     box.textContent = '';
     if (!S.whitelist.length) {
-      var e = document.createElement('div'); e.className = 'empty'; e.textContent = t('白名单为空：全部模型可用。点击“选择模型…”从模型目录中挑选。');
+      var e = document.createElement('div'); e.className = 'empty'; e.textContent = t('白名单为空：当前发布目录中的全部模型。点击“选择模型…”可按需筛选。');
       box.appendChild(e);
     }
     S.whitelist.forEach(function (id, idx) {
-      var it = document.createElement('div'); it.className = 'item';
-      var s = document.createElement('span'); s.className = 'id'; s.textContent = id;
+      var it = document.createElement('span'); it.className = 'tag';
+      var s = document.createElement('span'); s.textContent = id;
       var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.title = t('删除'); x.textContent = '×';
       x.addEventListener('click', function () { S.whitelist.splice(idx, 1); markDirty('models-whitelist'); renderWhitelist(); });
       it.appendChild(s); it.appendChild(x); box.appendChild(it);
@@ -639,8 +1148,8 @@ const settingsPageHTML = `<!doctype html>
       row.appendChild(cb); row.appendChild(id);
       if (m.name && m.name !== m.id) { var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = m.name; row.appendChild(nm); }
       var sp = document.createElement('span'); sp.className = 'sp'; row.appendChild(sp);
-      if (m.mode) { var c = document.createElement('span'); c.className = 'chip'; c.textContent = m.mode; row.appendChild(c); }
-      if (m.context) { var cx = document.createElement('span'); cx.className = 'nm'; cx.textContent = Math.round(m.context / 1000) + 'K'; row.appendChild(cx); }
+      if (m.mode) { var c = document.createElement('span'); c.className = 'chip m-' + m.mode; c.textContent = m.mode; row.appendChild(c); }
+      if (m.context) { var cx = document.createElement('span'); cx.className = 'chip'; cx.textContent = Math.round(m.context / 1000) + 'K'; row.appendChild(cx); }
       list.appendChild(row);
     });
     if (!shown) { var e = document.createElement('div'); e.className = 'empty'; e.textContent = S.picker.models.length ? t('没有匹配的模型') : t('模型目录为空'); list.appendChild(e); }

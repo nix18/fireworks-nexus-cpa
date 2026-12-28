@@ -317,8 +317,10 @@ const settingsPageHTML = `<!doctype html>
 
  /* Form Controls */
  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px 16px; }
- label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ink-muted); }
- label.f > span.t { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; font-weight: 500; }
+ label.f, .f { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--ink-muted); }
+ label.f > span.t, .f > span.t { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; font-weight: 500; }
+ .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+ .ctrl-row > input { flex: 1 1 200px; min-width: 160px; width: auto; }
  input[type=text], input[type=password] {
   width: 100%; height: 36px; padding: 0 11px;
   border: 1px solid var(--hairline-strong); border-radius: 8px;
@@ -643,9 +645,13 @@ const settingsPageHTML = `<!doctype html>
       </label>
     </div>
 
-    <div class="prefix-box">
-      <label class="f"><span class="t">模型前缀 <span class="code-tag">model-prefix.value</span></span><input type="text" id="prefix-value" data-key="model-prefix" placeholder="fireworks-nexus"><span>对外模型名格式：前缀/模型；留空默认 fireworks-nexus</span></label>
-      <div class="preview-pill" title="对外模型名预览"><span class="muted" style="font-family:var(--font-ui)">预览</span><span id="prefix-preview">fireworks-nexus/auto</span></div>
+    <div class="f" style="margin-bottom:12px">
+      <span class="t">模型前缀 <span class="code-tag">model-prefix.value</span></span>
+      <div class="ctrl-row">
+        <input type="text" id="prefix-value" data-key="model-prefix" placeholder="fireworks-nexus">
+        <div class="preview-pill" title="对外模型名预览"><span class="muted" style="font-family:var(--font-ui)">预览</span><span id="prefix-preview">fireworks-nexus/auto</span></div>
+      </div>
+      <span>对外模型名格式：前缀/模型；留空默认 fireworks-nexus</span>
     </div>
 
     <div class="toggle-list">

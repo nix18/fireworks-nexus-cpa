@@ -151,90 +151,109 @@ const settingsPageHTML = `<!doctype html>
 <style>
  :root {
   color-scheme: light dark;
-  --canvas: #fafafa;
+  /* Official nexus.fireworks.ai palette (warm charcoal + deep bloom plum + subtle amber) */
+  --canvas: #fbfbfb;
   --surface-1: #ffffff;
-  --surface-2: #f4f4f7;
-  --surface-3: #ececf2;
-  --hairline: #e4e5eb;
-  --hairline-strong: #cfd2dc;
-  --ink: #111318;
-  --ink-muted: #5d6270;
-  --ink-subtle: #8b909e;
-  --accent: #6720ff;
-  --accent-hover: #5616e0;
-  --accent-soft: rgba(103, 32, 255, .10);
-  --accent-border: rgba(103, 32, 255, .28);
-  --accent-glow: rgba(103, 32, 255, .07);
-  --ok: #16a34a;
-  --ok-soft: rgba(22, 163, 74, .12);
-  --warn: #d97706;
-  --warn-soft: rgba(217, 119, 6, .12);
-  --danger: #e11d48;
-  --danger-soft: rgba(225, 29, 72, .10);
-  --info: #0284c7;
-  --info-soft: rgba(2, 132, 199, .12);
-  --shadow-sm: 0 1px 2px rgba(17, 19, 24, .05);
-  --shadow-lg: 0 18px 50px rgba(17, 19, 24, .16), 0 2px 8px rgba(17, 19, 24, .06);
-  --footer-bg: rgba(255, 255, 255, .86);
+  --surface-2: #f6f6f6;
+  --surface-3: #eeeeee;
+  --hairline: #e4e4e4;
+  --hairline-strong: #d0d0d0;
+  --ink: #1e1d1b;
+  --ink-muted: #595959;
+  --ink-subtle: #787878;
+  --accent: #7a155c;
+  --accent-hover: #610a45;
+  --accent-soft: rgba(122, 21, 92, .08);
+  --accent-border: rgba(122, 21, 92, .26);
+  --accent-glow: rgba(122, 21, 92, .05);
+  --btn-bg: #1e1d1b;
+  --btn-hover: #33312e;
+  --btn-fg: #ffffff;
+  --amber: #8e3101;
+  --amber-soft: #fff7e8;
+  --amber-border: #ffdb9f;
+  --ok: #15803d;
+  --ok-soft: rgba(21, 128, 61, .10);
+  --warn: #b45309;
+  --warn-soft: rgba(180, 83, 9, .10);
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, .09);
+  --info: #0369a1;
+  --info-soft: rgba(3, 105, 161, .10);
+  --shadow-sm: 0 1px 2px rgba(30, 29, 27, .04);
+  --shadow-lg: 0 16px 44px rgba(30, 29, 27, .12), 0 2px 8px rgba(30, 29, 27, .05);
+  --footer-bg: rgba(255, 255, 255, .90);
   --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, Menlo, monospace;
  }
  @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="white"]) {
-   --canvas: #09090b;
-   --surface-1: #111114;
-   --surface-2: #16161a;
-   --surface-3: #1d1e24;
-   --hairline: #23252a;
-   --hairline-strong: #34363e;
-   --ink: #f7f8f8;
-   --ink-muted: #9aa1ab;
-   --ink-subtle: #666b75;
-   --accent: #7c3aed;
-   --accent-hover: #8b5cf6;
-   --accent-soft: rgba(124, 58, 237, .16);
-   --accent-border: rgba(139, 92, 246, .38);
-   --accent-glow: rgba(124, 58, 237, .22);
-   --ok: #59d499;
-   --ok-soft: rgba(89, 212, 153, .14);
-   --warn: #ffc533;
-   --warn-soft: rgba(255, 197, 51, .14);
-   --danger: #ff6161;
-   --danger-soft: rgba(255, 97, 97, .14);
-   --info: #57c1ff;
-   --info-soft: rgba(87, 193, 255, .14);
+   --canvas: #121110;
+   --surface-1: #1a1917;
+   --surface-2: #22201e;
+   --surface-3: #2a2825;
+   --hairline: #302d2a;
+   --hairline-strong: #413d39;
+   --ink: #f6f5f3;
+   --ink-muted: #a8a29e;
+   --ink-subtle: #78716c;
+   --accent: #c44a9a;
+   --accent-hover: #d465ae;
+   --accent-soft: rgba(196, 74, 154, .14);
+   --accent-border: rgba(196, 74, 154, .34);
+   --accent-glow: rgba(122, 21, 92, .22);
+   --btn-bg: #f6f5f3;
+   --btn-hover: #e5e2dd;
+   --btn-fg: #1e1d1b;
+   --amber: #ffba50;
+   --amber-soft: rgba(249, 141, 0, .14);
+   --amber-border: rgba(255, 186, 80, .30);
+   --ok: #5db48e;
+   --ok-soft: rgba(93, 180, 142, .14);
+   --warn: #ffba50;
+   --warn-soft: rgba(255, 186, 80, .14);
+   --danger: #f87171;
+   --danger-soft: rgba(248, 113, 113, .14);
+   --info: #38bdf8;
+   --info-soft: rgba(56, 189, 248, .14);
    --shadow-sm: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 1px 3px rgba(0, 0, 0, .4);
-   --shadow-lg: 0 24px 64px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .05) inset;
-   --footer-bg: rgba(17, 17, 20, .86);
+   --shadow-lg: 0 24px 60px rgba(0, 0, 0, .62), 0 0 0 1px rgba(255, 255, 255, .05) inset;
+   --footer-bg: rgba(26, 25, 23, .90);
   }
  }
  :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #09090b;
-  --surface-1: #111114;
-  --surface-2: #16161a;
-  --surface-3: #1d1e24;
-  --hairline: #23252a;
-  --hairline-strong: #34363e;
-  --ink: #f7f8f8;
-  --ink-muted: #9aa1ab;
-  --ink-subtle: #666b75;
-  --accent: #7c3aed;
-  --accent-hover: #8b5cf6;
-  --accent-soft: rgba(124, 58, 237, .16);
-  --accent-border: rgba(139, 92, 246, .38);
-  --accent-glow: rgba(124, 58, 237, .22);
-  --ok: #59d499;
-  --ok-soft: rgba(89, 212, 153, .14);
-  --warn: #ffc533;
-  --warn-soft: rgba(255, 197, 51, .14);
-  --danger: #ff6161;
-  --danger-soft: rgba(255, 97, 97, .14);
-  --info: #57c1ff;
-  --info-soft: rgba(87, 193, 255, .14);
+  --canvas: #121110;
+  --surface-1: #1a1917;
+  --surface-2: #22201e;
+  --surface-3: #2a2825;
+  --hairline: #302d2a;
+  --hairline-strong: #413d39;
+  --ink: #f6f5f3;
+  --ink-muted: #a8a29e;
+  --ink-subtle: #78716c;
+  --accent: #c44a9a;
+  --accent-hover: #d465ae;
+  --accent-soft: rgba(196, 74, 154, .14);
+  --accent-border: rgba(196, 74, 154, .34);
+  --accent-glow: rgba(122, 21, 92, .22);
+  --btn-bg: #f6f5f3;
+  --btn-hover: #e5e2dd;
+  --btn-fg: #1e1d1b;
+  --amber: #ffba50;
+  --amber-soft: rgba(249, 141, 0, .14);
+  --amber-border: rgba(255, 186, 80, .30);
+  --ok: #5db48e;
+  --ok-soft: rgba(93, 180, 142, .14);
+  --warn: #ffba50;
+  --warn-soft: rgba(255, 186, 80, .14);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, .14);
+  --info: #38bdf8;
+  --info-soft: rgba(56, 189, 248, .14);
   --shadow-sm: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 1px 3px rgba(0, 0, 0, .4);
-  --shadow-lg: 0 24px 64px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .05) inset;
-  --footer-bg: rgba(17, 17, 20, .86);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .62), 0 0 0 1px rgba(255, 255, 255, .05) inset;
+  --footer-bg: rgba(26, 25, 23, .90);
  }
  :root[data-theme="light"], :root[data-theme="white"] { color-scheme: light; }
 
@@ -267,8 +286,8 @@ const settingsPageHTML = `<!doctype html>
  .logo {
   width: 40px; height: 40px; border-radius: 10px; flex: 0 0 40px;
   display: grid; place-items: center;
-  background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
-  box-shadow: 0 6px 18px rgba(103, 32, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .25);
+  background: linear-gradient(145deg, #2a2725 0%, #1e1d1b 55%, #350320 100%);
+  box-shadow: 0 4px 14px rgba(30, 29, 27, .22), inset 0 1px 0 rgba(255, 255, 255, .14);
  }
  .brand-txt { min-width: 0; }
  .brand-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -283,7 +302,7 @@ const settingsPageHTML = `<!doctype html>
   border: 1px solid var(--hairline-strong); background: var(--surface-2); color: var(--ink-muted);
  }
  .pill.ok { border-color: rgba(89, 212, 153, .32); background: var(--ok-soft); color: var(--ok); }
- .pill.accent { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); font-family: var(--font-mono); font-size: 11.5px; }
+ .pill.accent { border-color: var(--amber-border); background: var(--amber-soft); color: var(--amber); font-family: var(--font-mono); font-size: 11.5px; }
  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-subtle); }
  .pill.ok .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
  .link { background: none; border: none; color: var(--ink-muted); cursor: pointer; padding: 4px 8px; border-radius: 7px; font: inherit; font-size: 12.5px; transition: color .15s, background .15s; }
@@ -344,10 +363,10 @@ const settingsPageHTML = `<!doctype html>
  button.b:hover:not(:disabled) { background: var(--surface-3); border-color: var(--ink-subtle); }
  button.b:active:not(:disabled) { transform: translateY(1px); }
  button.primary {
-  background: var(--accent); border-color: var(--accent); color: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .18);
+  background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .14);
  }
- button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+ button.primary:hover:not(:disabled) { background: var(--btn-hover); border-color: var(--btn-hover); }
  button.danger { color: var(--danger); }
  button.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: rgba(255, 97, 97, .35); }
  button.icon-btn { width: 34px; padding: 0; color: var(--ink-muted); }
@@ -533,7 +552,7 @@ const settingsPageHTML = `<!doctype html>
 <header class="hero">
   <div class="brand">
     <div class="logo" aria-hidden="true">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2.5L14.4 9.1L21 11.5L14.4 13.9L12 20.5L9.6 13.9L3 11.5L9.6 9.1L12 2.5Z" fill="#fff"/><circle cx="18.5" cy="5.5" r="1.5" fill="#ddd6fe"/></svg>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2.5L14.4 9.1L21 11.5L14.4 13.9L12 20.5L9.6 13.9L3 11.5L9.6 9.1L12 2.5Z" fill="#ffba50"/><circle cx="18.5" cy="5.5" r="1.5" fill="#f69ad1"/></svg>
     </div>
     <div class="brand-txt">
       <div class="brand-title">
